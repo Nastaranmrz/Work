@@ -1,0 +1,1935 @@
+<!doctype html>
+<html lang="fa">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Panel — Prototype</title>
+<link rel="icon" href="../../images/avatar.png">
+<style>
+@font-face{font-family:Yekan;src:url(../../Font/IRANYekanXFaNum-Medium.ttf) format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:Yekan;src:url(../../Font/IRANYekanXFaNum-DemiBold.ttf) format("truetype");font-weight:500;font-display:swap}
+@font-face{font-family:Yekan;src:url(../../Font/IRANYekanXFaNum-DemiBold.ttf) format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:Yekan;src:url(../../Font/IRANYekanXFaNum-Bold.ttf) format("truetype");font-weight:700;font-display:swap}
+/* Built on the Figma 1440×1076 frames, position for position. Only the colours differ:
+   the file's purple is swapped for the case-study palette (navy #001F3C, blue #084D90, lilac #E0DCFF / #CDC8FF). */
+:root{
+  --p:#084D90;--p9:#001F3C;--lil:#E0DCFF;--lil7:#CDC8FF;--ring:rgba(8,77,144,.15);
+  --s0:#FCFCFC;--s1:#F1F1F1;--s3:#E6E6E6;--s4:#CECECF;--s5:#9D9D9F;--s6:#7F7F81;--s7:#535354;--s8:#3E3D49;--s9:#2A2932;
+  --err:#D92D20;--ok:#039855;
+  --h4:#E5E5E6;--h5:#CDCDCE;--h6:#B8B8B9;--hp:#84A6C8; /* 0.5px strokes as seen in Figma */
+  --shin:0 2px 5px rgba(8,77,144,.05);--sh2:0 2px 10px rgba(8,77,144,.10);
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{background:#17181B;display:flex;align-items:center;justify-content:center;gap:48px;padding:20px}
+button,input,textarea{font:inherit;color:inherit;line-height:inherit}
+button{background:none;border:0;cursor:pointer}
+img{display:block;flex:none}
+
+/* ---------- live page (same layout as the marketplace prototype) ---------- */
+.panel{direction:ltr;font-family:"Segoe UI",system-ui,sans-serif;color:#EDEDED;width:270px;flex:none;max-height:calc(100vh - 40px);overflow:auto;scrollbar-width:thin;scrollbar-color:#333 transparent}
+.panel a.back{color:#9a9a9a;text-decoration:none;font-size:13px}
+.panel a.back:hover{color:#fff}
+.panel h1{font-size:21px;font-weight:700;margin:12px 0 6px;line-height:1.25}
+.panel p{font-size:12.5px;color:#9a9a9a;line-height:1.55;margin-bottom:6px}
+.panel p b{color:#ddd;font-weight:600}
+.panel h6{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#6f6f6f;margin:14px 0 4px 12px}
+.panel nav{display:flex;flex-direction:column;gap:1px}
+.panel nav button{display:block;text-align:left;padding:6px 12px;border-radius:8px;color:#cfcfcf;font-size:13px;font-family:inherit;line-height:1.4}
+.panel nav button:hover{background:#232428}
+.panel nav button.on{background:#2A2C30;color:#fff;box-shadow:inset 3px 0 0 #3D7CC0}
+.device{position:relative;flex:none;border-radius:14px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 1px #2a2a2e}
+.menu-fab,.sheet,.pan-hint{display:none}
+@media (max-width:900px){
+  /* phones/tablets: the desktop frame keeps a readable size and pans sideways instead of shrinking to a thumbnail */
+  body{padding:0;display:block;background:var(--p9);overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain}
+  .panel{display:none}
+  .device{border-radius:0;box-shadow:none;margin-left:auto;margin-right:auto}
+  .pan-hint{display:block;position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;padding:7px 14px;border-radius:16px;background:rgba(0,0,0,.6);color:#fff;font:600 12px "Segoe UI",system-ui,sans-serif;white-space:nowrap;backdrop-filter:blur(6px);pointer-events:none;transition:opacity .4s}
+  .pan-hint.off{opacity:0}
+  .pan-hint[hidden]{display:none}
+  .menu-fab{display:grid;place-items:center;position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:80;height:24px;padding:0 12px;border-radius:12px;background:rgba(0,0,0,.45);color:#fff;font:600 11px "Segoe UI",system-ui,sans-serif;backdrop-filter:blur(6px)}
+  .sheet{display:block;position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);opacity:0;visibility:hidden;transition:.2s}
+  .sheet.open{opacity:1;visibility:visible}
+  .sheet .in{position:absolute;left:0;right:0;bottom:0;max-height:80vh;overflow:auto;background:#1E1F22;border-radius:20px 20px 0 0;padding:18px 16px 20px;transform:translateY(100%);transition:transform .25s}
+  .sheet.open .in{transform:none}
+  .sheet .panel{display:block;width:auto;max-height:none}
+}
+
+/* ---------- stage ---------- */
+#stage{position:absolute;left:0;top:0;width:1440px;height:1076px;transform-origin:0 0;direction:rtl;background:var(--p9);overflow:hidden;font-family:Yekan,Tahoma,sans-serif;color:var(--s9);font-size:14px;line-height:1.8}
+.A{position:absolute}
+.view{position:absolute;inset:0;display:none}
+.view.on{display:block;animation:fin .4s var(--ease)}
+@keyframes fin{from{opacity:0}to{opacity:1}}
+
+/* ---------- auth ---------- */
+.aleft{left:0;top:0;width:730px;height:1076px;background:var(--s0)}
+.aright{left:730px;top:0;width:710px;height:1076px;overflow:hidden}
+.aright .bg{position:absolute;inset:0;background:url(img/fig/bg-login.png) 0 0/710px 1076px;filter:hue-rotate(-38deg) saturate(1.1)}
+/* brand mark + name are hidden behind a frosted patch; the tagline and version stay sharp */
+.aright .blur{position:absolute;left:202px;top:392px;width:306px;height:236px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent),linear-gradient(transparent,#000 12%,#000 90%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent),linear-gradient(transparent,#000 12%,#000 90%,transparent);mask-composite:intersect}
+.form{left:170px;top:340px;width:390px;height:480px}
+.form h1{position:absolute;right:0;top:0;width:100%;font-size:20px;font-weight:700;color:var(--s9);transition:color .25s}
+.form h1.c{text-align:center}
+.form h1.err{color:var(--err)}
+.form .lead{position:absolute;right:0;top:76px;width:100%;font-size:18px;font-weight:500;color:var(--s7)}
+.form .lead.c{text-align:center;top:44px}
+.fld{position:absolute;left:0;width:390px;height:54px;border:1px solid var(--s4);border-radius:10px;background:var(--s0);cursor:text;transition:border-color .2s,box-shadow .25s var(--ease)}
+.fld:hover{border-color:var(--s5)}
+.fld.focus,.fld.filled{border:.5px solid var(--p);box-shadow:0 0 0 3px var(--ring);border-radius:10px}
+.fld.filled:not(.focus){box-shadow:none;border:1px solid var(--s4)}
+.fld.err{border:.5px solid var(--err);box-shadow:0 0 0 3px rgba(217,45,32,.15)}
+.fld input{position:absolute;inset:0;width:100%;border:0;outline:0;background:none;padding:0 45px 0 16px;font-size:20px;font-weight:500;color:var(--s8);text-align:center;caret-color:var(--p)}
+.fld .ph{position:absolute;right:45px;top:50%;transform:translateY(-50%);font-size:16px;color:var(--s6);pointer-events:none;white-space:nowrap}
+.fld .ph sup{color:var(--err);font-size:14px;vertical-align:6px;margin-right:2px}
+.fld.filled .ph{display:none}
+.fld .ic{position:absolute;top:50%;transform:translateY(-50%)}
+.fld .lg{position:absolute;right:20px;top:-15px;font-size:14px;color:var(--p);padding:0 3px;background:linear-gradient(var(--s0),var(--s0)) 50% 52%/100% 4px no-repeat;opacity:0;transform:translateY(4px);transition:.25s var(--ease);pointer-events:none;white-space:nowrap}
+.fld.filled .lg{opacity:1;transform:none}
+.fld.err .lg{color:var(--err)}
+.fld.filled:not(.focus) .lg{color:var(--s6)}
+.big{position:absolute;left:0;width:390px;height:60px;border-radius:10px;background:var(--p);color:var(--s0);font-size:18px;font-weight:700;box-shadow:0 4px 5px rgba(0,0,0,.1);transition:background-color .2s,transform .2s var(--ease)}
+.big:hover{background:#063E75}
+.big:active{transform:scale(.985)}
+.big.off{background:var(--s3);color:var(--s5);box-shadow:0 4px 2.5px rgba(0,0,0,.05);cursor:default;transform:none}
+.otp{position:absolute;left:20px;top:172px;width:350px;height:54px;display:flex;gap:20px;direction:ltr}
+.otp i{width:54px;height:54px;flex:none;border-bottom:1px solid var(--s5);display:flex;justify-content:center;padding-top:5px;font-style:normal;font-size:24px;font-weight:700;color:var(--s8);line-height:1.8;cursor:text;transition:border-color .2s}
+.otp i:hover{border-color:var(--s7)}
+.otp i.f,.otp i.cur{border-color:var(--p)}
+.otp i.cur:empty::after{content:"";width:1.5px;height:26px;margin-top:6px;background:var(--p);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.otp.e i{border-color:var(--err)}
+.otp.lock i{border-color:var(--s5);cursor:default}
+.otp input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.shake{animation:shake .35s ease}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.timer{position:absolute;left:0;top:256px;width:390px;display:flex;justify-content:center;align-items:center;gap:6px;font-size:16px;color:var(--s8)}
+.timer b{font-size:18px;font-weight:500}
+.timer button{font-size:16px;font-weight:500;color:var(--p)}
+.timer button:disabled{color:var(--s5);cursor:default}
+
+/* ---------- sidebar ---------- */
+.side{left:1183px;top:0;width:257px;height:1076px;clip-path:inset(0 0 0 -4px);color:var(--s0);transition:left .45s var(--ease),width .45s var(--ease)}
+#stage.mini .side{left:1354px;width:86px}
+.tog{left:0;top:42px;width:24px;height:33px;z-index:3}
+.tog img{position:absolute;left:0;top:4px;transition:opacity .3s}
+.tog .c,#stage.mini .tog .o{opacity:0}
+#stage.mini .tog .c{opacity:1}
+.slogo img{position:absolute;transition:opacity .35s}
+.slogo .lb{left:70px;top:40px;width:136px;height:36px;filter:blur(6px)}
+.slogo .ls{left:28.5px;top:43.4px;width:30px;height:29px;filter:blur(4px);opacity:0}
+#stage.mini .slogo .lb{opacity:0}
+#stage.mini .slogo .ls{opacity:1}
+.sline{left:33px;top:96px;width:174px;height:1px;background:rgba(252,252,252,.5);transition:left .45s var(--ease),width .45s var(--ease)}
+#stage.mini .sline{left:25px;width:37px}
+.hi{right:50px;top:136px;font-size:16px;font-weight:700;white-space:nowrap;transition:opacity .25s}
+#stage.mini .hi,#stage.mini .it .lb,#stage.mini .chev{opacity:0;pointer-events:none}
+.act{left:-2px;width:235px;height:55px;transition:top .45s var(--ease),width .45s var(--ease)}
+.act .apill{position:absolute;inset:0;background:var(--s1);border-radius:0 27.5px 27.5px 0}
+.act .cu{position:absolute;left:0;width:31px;height:42px;background:url(img/ui/side-active-curve.svg) 0 0/100% 100%}
+.act .cu.t{top:-41px;transform:scaleY(-1)}
+.act .cu.b{top:54px}
+#stage.mini .act{width:72px}
+.it{right:50px;height:25px;display:flex;align-items:center;gap:12px;font-size:14px;font-weight:500;color:var(--s0);white-space:nowrap;text-decoration:none;cursor:pointer;transition:right .45s var(--ease),color .2s}
+#stage.mini .it{right:30px}
+.it{left:20px}
+.it::before{content:"";position:absolute;top:-17px;bottom:-17px;left:-20px;right:-50px}
+#stage.mini .it::before{right:-30px}
+.it .ic{width:20px;height:20px;display:grid;place-items:center;flex:none}
+.it .lb{transition:opacity .25s}
+.it:not(.on):hover .lb{color:#C8D6E6}
+.it.on{color:var(--p);font-weight:600}
+.it.out{color:#F04438}
+.chev{left:33px;transition:opacity .25s;pointer-events:none}
+
+/* ---------- content box ---------- */
+.box{left:30px;top:24px;width:1153px;height:1028px;background:var(--s1);border-radius:32px;transition:width .45s var(--ease)}
+#stage.mini .box{width:1324px}
+.hd{left:20px;right:20px;top:8px;height:64px;border-bottom:1px solid var(--h6);z-index:3}
+.crumb{right:0;top:21px;height:22px;display:flex;align-items:center;gap:4px;font-size:12px;line-height:22px;color:var(--s8)}
+.crumb a{color:var(--s6);cursor:pointer;transition:color .2s}
+.crumb a:hover{color:var(--s9)}
+.me-n{left:0;top:19.5px;font-size:14px;font-weight:500;color:var(--s8);line-height:25px}
+.me-a{left:103px;top:17px;width:30px;height:30px;border-radius:36px;border:1px solid var(--hp);object-fit:cover}
+.bell{left:143px;top:12px;width:40px;height:40px;padding:10px;border-radius:50%;transition:background-color .2s}
+.bell:hover{background:rgba(8,77,144,.07)}
+.bell .dot{position:absolute;left:21px;top:10px}
+.pg{position:absolute;inset:0;display:none}
+.pg.on{display:block;animation:fin .35s var(--ease)}
+.ttl{right:20px;top:96px;height:32px;display:flex;align-items:center;gap:14px;font-size:18px;font-weight:700;line-height:32px;color:var(--s9);white-space:nowrap}
+.ttl button{width:24px;height:24px;border-radius:50%;transition:background-color .2s}
+.ttl button:hover{background:rgba(8,77,144,.08)}
+
+/* action inputs */
+.ai{height:40px;background:var(--s0);border:1px solid var(--h4);border-radius:6px;box-shadow:var(--shin);transition:border-color .2s,box-shadow .25s var(--ease)}
+.ai:hover{border-color:var(--s5)}
+.sq{width:40px;padding:12px}
+.sq.on{border-color:var(--p);box-shadow:0 0 0 3px var(--ring)}
+.srch{display:block;cursor:text}
+.srch img{position:absolute;right:12px;top:12px}
+.srch input{position:absolute;inset:0;width:100%;border:0;outline:0;background:none;padding:0 36px 0 12.5px;font-size:12px;color:var(--s8);caret-color:var(--p)}
+.srch input::placeholder{color:var(--s5)}
+.srch:focus-within{border-color:var(--p);box-shadow:0 0 0 3px var(--ring)}
+.srch .sx{position:absolute;left:8px;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;display:grid;place-items:center;opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .2s,transform .25s var(--ease),background-color .2s}
+.srch .sx:hover{background:var(--s1)}
+.srch.has .sx{opacity:1;transform:none;pointer-events:auto}
+.srch.has input{padding-left:38px}
+
+/* custom dropdown */
+.dd{z-index:5}
+.dd.open{z-index:30}
+.dd>.dv{position:absolute;inset:0;width:100%;display:flex;align-items:center;justify-content:space-between;text-align:right;font-size:12px;color:var(--s8)}
+.dd>.dv img{transition:transform .3s var(--ease)}
+.dd.open>.dv img{transform:rotate(180deg)}
+.dd.open{border-color:var(--p);box-shadow:0 0 0 3px var(--ring)}
+.dd .ph{color:var(--s8)}
+.dd .menu{position:absolute;right:0;left:0;top:calc(100% + 6px);background:#fff;border-radius:8px;padding:6px;box-shadow:0 0 10px rgba(0,0,0,.15);opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .2s,transform .3s var(--ease),visibility 0s linear .3s}
+.dd.open .menu{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .3s var(--ease)}
+.dd .menu button{display:flex;align-items:center;width:100%;height:36px;padding:0 10px;border-radius:6px;font-size:12px;color:var(--s8);text-align:right;transition:background-color .15s}
+.dd .menu button:hover:not(:disabled){background:var(--s1)}
+.dd .menu button:disabled{color:var(--s4);cursor:default}
+.dd .menu button[aria-selected=true]{background:var(--lil);color:var(--p);font-weight:600}
+.dd.ai>.dv{padding:0 12px 0 11.5px}
+.dd.fs{height:42px;border:1px solid var(--s4);border-radius:8px;background:#fff}
+.dd.fs>.dv{padding:0 17px 0 16px;font-weight:500;color:var(--s6)}
+.dd.fs .ph{color:var(--s6)}
+.dd.fs>.dv span:not(.ph){color:var(--s8)}
+.dd.ms{height:42px;border:1px solid var(--s4);border-radius:6px;background:var(--s0)}
+.dd.ms>.dv{padding:0 12px}
+.dd.fs:hover,.dd.ms:hover{border-color:var(--s5)}
+
+/* filter panel */
+.fpan{left:20px;right:20px;top:214px;height:74px;background:#fff;border-radius:8px;box-shadow:0 0 10px rgba(0,0,0,.15);z-index:20;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .2s,transform .3s var(--ease),visibility 0s linear .3s}
+#p-customers .rows{gap:16px}
+#ctbl{left:16px!important;right:16px!important;height:666px;padding:0 4px 12px;overflow-y:auto;scrollbar-width:none;transition:transform .35s var(--ease),height .35s var(--ease)}
+#ctbl::-webkit-scrollbar{display:none}
+#p-customers.fopen #ctbl{height:588px}
+.tcount{right:20px;top:972px;height:32px;display:flex;align-items:center;font-size:12px;color:var(--s6)}
+.tcount b{font-weight:600;color:var(--s8);margin:0 3px}
+#p-customers .th,#p-customers .rows{transition:transform .35s var(--ease)}
+#p-customers.fopen .th,#p-customers.fopen .rows{transform:translateY(78px)}
+.fpan.on{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .3s var(--ease)}
+.fpan .caret{left:63px;top:-10px}
+.dfl{height:42px;border:1px solid var(--s4);border-radius:8px;background:#fff;display:none;align-items:center;justify-content:space-between;padding:0 12px;font-size:12px;font-weight:500;color:var(--s5);transition:border-color .2s,box-shadow .2s}
+.dfl.v{color:var(--s8)}
+.dfl.on{border-color:var(--p);box-shadow:0 0 0 3px var(--ring)}
+.fpan.cust .dfl{display:flex;animation:fin .25s var(--ease)}
+.fpan [data-dd]{transition:right .3s var(--ease),width .3s var(--ease)}
+.fpan.cust [data-dd="lvl"]{width:150px!important}
+.fpan.cust [data-dd="st"]{right:174px!important;width:150px!important}
+.fpan.cust [data-dd="day"]{right:336px!important;width:150px!important}
+.cal{width:272px;background:#fff;border-radius:10px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.16),0 0 0 1px rgba(0,0,0,.04);z-index:30;display:none}
+.cal.on{display:block;animation:fin .2s var(--ease)}
+.cal .ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.cal .ch b{font-size:13px;font-weight:600;color:var(--s9)}
+.cal .ch button{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;transition:background-color .2s}
+.cal .ch button:hover:not(:disabled){background:var(--s1)}
+.cal .ch button:disabled{opacity:.3;cursor:default}
+.cal .hint{font-size:11px;color:var(--s6);margin-bottom:6px}
+.cal .gd{display:grid;grid-template-columns:repeat(7,1fr);gap:2px 0;text-align:center}
+.cal .gd i{font-style:normal;font-size:11px;color:var(--s5);line-height:26px}
+.cal .gd button{height:32px;font-size:12px;color:var(--s8);border-radius:8px;transition:background-color .15s}
+.cal .gd button:hover:not(:disabled){background:var(--s1)}
+.cal .gd button:disabled{color:var(--s4);cursor:default}
+.cal .gd button.in{background:#E6EEF7;border-radius:0}
+.cal .gd button.a,.cal .gd button.b{background:var(--p);color:#fff}
+.cal .gd button.td{box-shadow:inset 0 0 0 1px var(--p)}
+.btn{height:42px;border-radius:8px;font-size:12px;transition:background-color .2s,transform .2s var(--ease)}
+.btn.pr{background:var(--p);color:var(--s0);font-weight:700}
+.btn.prw:hover{background:#063E75}
+.btn.sc{border:1px solid var(--hp);color:var(--p);font-weight:500;background:var(--s0)}
+.btn.sc:hover{background:rgba(8,77,144,.06)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.btn.pr:disabled{background:var(--p)}
+
+/* tables */
+.th{height:42px;background:var(--s3);border:1px solid var(--h4);box-shadow:var(--shin)}
+.th.nb{border:0}
+.th>.A{top:0;height:100%;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--s9);white-space:nowrap}
+.th>.c{justify-content:center}
+.th>.cb{top:11.5px;height:18px}
+.sl{cursor:pointer;user-select:none}
+.sl img{transition:transform .3s var(--ease),opacity .2s;opacity:.85}
+.sl:hover img,.sl.on img{opacity:1}
+.sl.desc img{transform:scaleY(-1)}
+.srt path{transition:fill .2s,opacity .2s}
+.sl.on .su{fill:var(--p)}.sl.on .sd{opacity:.3}
+.sl.on.desc .su{fill:#7F7F81;opacity:.3}.sl.on.desc .sd{fill:var(--p);opacity:1}
+#fbtn.act{border-color:var(--p)}
+#fbtn.act::after{content:"";position:absolute;top:-3px;left:-3px;width:8px;height:8px;border-radius:50%;background:var(--p);box-shadow:0 0 0 2px var(--s0)}
+.rows{display:flex;flex-direction:column;gap:16px}
+.row{position:relative;height:48px;flex:none;background:var(--s0);border:1px solid var(--h4);box-shadow:var(--shin);font-size:14px;font-weight:500;color:var(--s7);transition:box-shadow .25s var(--ease),opacity .3s,transform .35s var(--ease)}
+.row:hover{box-shadow:0 4px 14px rgba(8,77,144,.10)}
+.row.gone{opacity:0;transform:translateX(-24px)}
+.row>.A{top:0;height:100%;display:flex;align-items:center;white-space:nowrap}
+.row>.c{justify-content:center}
+.row>.dv{width:1px;background:var(--h4)}
+.row>.st{right:.5px;width:4px;background:var(--s4)}
+.row>.st.ok{background:#55CD7D}
+.row>.cb{top:14.5px;height:18px}
+.row{cursor:pointer}
+#p-customers .row>.cb,#p-customers .th>.cb{opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .2s,transform .25s var(--ease)}
+#p-customers.selm .row>.cb,#p-customers.selm .th>.cb{opacity:1;transform:none;pointer-events:auto}
+#p-customers .row>.nmb,#p-customers .th>[data-sort="name"]{transition:right .3s var(--ease)}
+#p-customers:not(.selm) .row>.nmb{right:14px!important}
+#p-customers:not(.selm) .th>[data-sort="name"]{right:14px!important}
+#p-customers.selm .th>[data-sort="name"]{right:43px!important}
+.cb{width:18px;height:18px;background:var(--s0);border:1px solid var(--h5);border-radius:4px;display:grid !important;place-items:center;cursor:pointer;transition:background-color .2s,border-color .2s}
+.cb:hover{border-color:var(--p)}
+.cb img{width:11px;height:8px;opacity:0;transform:scale(.5);transition:.2s var(--ease)}
+.cb.on{background:var(--p);border-color:var(--p)}
+.cb.on img{opacity:1;transform:none}
+.cb.mx{background:var(--p);border-color:var(--p);position:relative}
+.cb.mx img{opacity:0}
+.cb.mx::after{content:"";position:absolute;left:4px;right:4px;top:50%;height:2px;margin-top:-1px;border-radius:2px;background:#fff}
+.nmb{gap:6px}
+.av{width:30px;height:30px;border-radius:50%;border:2px solid var(--p);object-fit:cover}
+.av.r{border-color:var(--err)}
+.lvl{gap:4px}
+.lvl svg{flex:none}
+.ops{gap:16px}
+.ib{position:relative;width:28px;height:28px;padding:6px;border-radius:30px;background:var(--lil);flex:none;transition:background-color .2s,transform .2s var(--ease)}
+.ib:hover{background:var(--lil7)}
+.ib:active{transform:scale(.92)}
+.ib.del{background:#F2E5E5}
+.ib.del:hover{background:#EBD3D3}
+.ib .tip{position:absolute;right:auto;left:14.5px;top:15px;height:25px;padding:0 12px;border-radius:4px;background:var(--p);color:var(--s0);font-size:14px;font-weight:500;line-height:25px;white-space:nowrap;opacity:0;transform:translateY(-3px);pointer-events:none;transition:.2s var(--ease);z-index:6}
+.ib:hover .tip{opacity:1;transform:none}
+.pr-g{gap:4px;direction:rtl}
+.pr-g small{font-size:10px}
+.pr-g b{font-size:14px;font-weight:600}
+.empty{padding:40px;text-align:center;color:var(--s6)}
+
+/* pager */
+.pager{left:20px;top:972px;width:290px;height:32px}
+.pager>*{position:absolute;top:0;height:32px}
+.pager .pa{width:32px;display:grid;place-items:center;border:1px solid var(--p);border-radius:8px;transition:background-color .2s}
+.pager .pa:hover{background:rgba(8,77,144,.06)}
+.pager .pa.off{border-color:var(--h5);cursor:default;background:none}
+.pager .pn{width:32px;border:1px solid var(--h5);border-radius:8px;font-size:14px;color:var(--s5);line-height:30px;text-align:center;transition:.2s}
+.pager .pn:hover{border-color:var(--p);color:var(--p)}
+.pager .pn.on{background:var(--p);border-color:var(--p);color:var(--s0)}
+.pager .dots{width:24px;text-align:center;font-size:14px;color:var(--s5);line-height:32px}
+
+/* tabs + chips */
+.tabs{left:0;right:0;top:0;height:56px}
+.tab{position:absolute;top:0;height:56px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:500;color:var(--s8);border-radius:8px 8px 0 0;white-space:nowrap;transition:background-color .2s}
+.tab:hover{background:rgba(8,77,144,.04)}
+.tab::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--p);transform:scaleX(0);transition:transform .35s var(--ease)}
+.tab.on{font-weight:600}
+.tab.on::after{transform:none}
+.badge{width:22px;height:22px;border-radius:100px;background:var(--p);color:var(--s0);font-size:14px;font-weight:600;display:grid;place-items:center;line-height:1}
+.tline{left:0;right:0;height:1px;background:var(--s4)}
+.chip{position:absolute;top:80px;width:135px;height:38px;border-radius:8px;border:1.5px solid var(--lil7);display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;color:var(--s8);transition:background-color .25s,border-color .25s}
+.chip:hover{background:rgba(205,200,255,.35)}
+.chip.on{background:var(--lil7);border-color:var(--lil7);font-weight:500}
+.chip .n{width:18px;height:18px;border:1px solid var(--p);border-radius:100px;font-size:12px;font-weight:600;color:var(--p);display:grid;place-items:center;line-height:1}
+
+/* user box */
+.ubox{right:20px;top:146px;width:320px;height:852px;background:var(--s0);border-radius:20px;box-shadow:var(--sh2);overflow:hidden}
+.cinfo{border:1px solid var(--hp);border-radius:10px}
+.prof{width:64px;height:64px}
+.prof .ring{position:absolute;left:-4px;top:-4px;width:72px;height:72px}
+.prof .ph{position:absolute;left:3px;top:3px;width:58px;height:58px;border-radius:100px;object-fit:cover}
+.prof .sd{position:absolute;left:43px;top:54px}
+.uname{left:0;right:0;text-align:center;font-size:16px;font-weight:700;color:var(--s9)}
+.icol{top:0;display:flex;flex-direction:column;align-items:center;gap:7px;white-space:nowrap}
+.icol span{font-size:12px;color:var(--s8);line-height:1.8}
+.icol b{font-size:14px;font-weight:700;color:var(--s9);line-height:1.8}
+.ibox{left:0;right:0;display:flex;justify-content:center;align-items:center;gap:30px}
+.cbtn{width:34px;height:34px;border-radius:20px;background:var(--lil);display:grid;place-items:center;transition:background-color .2s,transform .2s var(--ease)}
+.cbtn:hover{background:var(--lil7)}
+.cbtn:active{transform:scale(.93)}
+.cbtn.e{width:36px;height:36px}
+.cbtn.call{background:none}
+.cbtn.call:hover{filter:brightness(.96)}
+.wbtn{border-radius:8px;background:var(--p);color:var(--s0);font-size:14px;font-weight:700;box-shadow:0 4px 5px rgba(0,0,0,.1);transition:background-color .2s}
+.wbtn:hover{background:#063E75}
+.chart{left:12px;top:365px;width:296px;height:475px}
+.mseg{right:0;left:auto;top:0;width:176px;height:28px;padding:3px;border-radius:7px;background:var(--s1);display:flex;gap:3px}
+.mseg button{flex:1;border-radius:5px;font-size:11px;font-weight:500;color:var(--s6);transition:background-color .2s,color .2s,box-shadow .2s}
+.mseg button.on{background:#fff;color:var(--p);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.csum{right:0;top:44px;display:flex;align-items:baseline;gap:5px;white-space:nowrap}
+.csum b{font-size:16px;font-weight:700;color:var(--s9);line-height:1.2}
+.csum span{font-size:10px;color:var(--s6)}
+.cmore{left:0;top:42px;height:24px;padding:0 8px;border-radius:6px;display:flex;align-items:center;gap:4px;font-size:10px;font-weight:600;color:var(--p);transition:background-color .2s}
+.cmore:hover{background:rgba(8,77,144,.07)}
+.plot{left:0;top:48px;width:296px;height:398px}
+.plot .gl{position:absolute;left:24px;right:24px;height:1px;background:#ECEDEF}
+.plot .gl.base{background:#C9CCD1}
+.plot .yl{position:absolute;left:0;width:20px;margin-top:-7px;font-size:9px;line-height:14px;color:var(--s6);text-align:right}
+.plot .cols{position:absolute;left:24px;right:24px;top:0;bottom:0;display:flex}
+.plot .col{position:relative;flex:1;cursor:default}
+.plot .col .bv{position:absolute;left:50%;bottom:0;width:var(--w,6px);margin-left:calc(var(--w,6px) / -2);border-radius:20px 20px 0 0;background:#A9C4DF;box-shadow:inset 0 4px 5px rgba(0,0,0,.12);transition:height .5s var(--ease),background-color .2s}
+.plot .col:hover .bv{background:#7FA3C8}
+.plot .col .z{position:absolute;left:50%;bottom:-1px;width:var(--w,6px);margin-left:calc(var(--w,6px) / -2);height:3px;border-radius:2px;background:#D5D8DC}
+.plot .col .ml{position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);font-size:9px;color:var(--s6);white-space:nowrap}
+.plot .col:hover .ml{color:var(--s9)}
+.plot.lg .yl{font-size:11px;width:28px}.plot.lg .gl,.plot.lg .cols{left:36px;right:36px}.plot.lg .col .ml{font-size:11px}
+.mpop .seg2{position:absolute;top:76px;height:34px;padding:3px;border-radius:8px;background:var(--s1);display:flex;gap:3px}
+.mpop .seg2 button{padding:0 14px;border-radius:6px;font-size:12px;font-weight:500;color:var(--s6);transition:background-color .2s,color .2s}
+.mpop .seg2 button.on{background:#fff;color:var(--p);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.mpop .csum{right:40px;top:128px}.mpop .csum b{font-size:22px}.mpop .csum span{font-size:12px}
+.mstats{left:40px;right:40px;top:520px;height:64px;display:flex;gap:12px}
+.mstats div{flex:1;border:1px solid var(--h4);border-radius:10px;padding:9px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.mstats span{font-size:11px;color:var(--s6)}
+.mstats b{font-size:15px;font-weight:700;color:var(--s9)}
+.ctip{position:absolute;z-index:6;pointer-events:none;background:#1F2329;color:#fff;border-radius:8px;padding:6px 10px;font-size:11px;line-height:1.7;white-space:nowrap;opacity:0;transform:translate(-50%,-4px);transition:opacity .15s,transform .15s}
+.ctip.on{opacity:1;transform:translate(-50%,0)}
+.ctip b{display:block;font-size:12px;font-weight:600}
+.chd{left:0;top:0;width:296px;height:28px;background:var(--s1);border:1px solid var(--h4);border-radius:4px}
+.chd .t{position:absolute;right:8px;top:0;font-size:12px;color:var(--s9);line-height:28px}
+.rng{position:absolute;left:0;top:0;height:28px;padding:0 8px;border:1px solid var(--h4);border-radius:7px;display:flex;align-items:center;gap:5px;font-size:11px;color:var(--s8);cursor:pointer;transition:border-color .2s}
+.rng:hover,.rng.open{border-color:#C9CCD1}
+.rng b{font-weight:500}
+.rng span{display:flex;align-items:center;gap:3px}
+.rng .menu{position:absolute;left:0;top:32px;width:120px;background:#fff;border-radius:8px;padding:4px;box-shadow:0 0 10px rgba(0,0,0,.15);direction:rtl;opacity:0;visibility:hidden;transform:translateY(-4px);transition:.2s var(--ease);z-index:5}
+.rng.open .menu{opacity:1;visibility:visible;transform:none}
+.rng .menu button{display:block;width:100%;text-align:right;padding:3px 8px;border-radius:4px;font-size:11px}
+.rng .menu button:hover{background:var(--s1)}
+.bar{position:absolute;width:8px;border-radius:20px;background:#A9C4DF;box-shadow:inset 0 4px 5px rgba(0,0,0,.12);transition:top .6s var(--ease),height .6s var(--ease),background-color .2s}
+.bar:hover{background:#9DBAD7}
+
+/* wallet form */
+.seg{height:40px;border-radius:6px;padding:8px 30px;font-size:12px;color:var(--s8);border:1px solid var(--lil);white-space:nowrap;transition:background-color .2s}
+.seg{background:var(--s0);display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px!important;border-color:var(--s4)!important;color:var(--s6)!important;transition:background-color .2s,border-color .2s,color .2s}
+.seg svg{flex:none}
+.seg[data-v=up].on{background:var(--s0);border-color:#278E49!important;color:#1E6E39!important;font-weight:600}
+.seg[data-v=down].on{background:var(--s0);border-color:#D92D20!important;color:#B42318!important;font-weight:600}
+.seg:not(.on):hover{background:var(--s1)}
+.flab{right:0;font-size:14px;font-weight:500;color:var(--s8)}
+.inp{border:1px solid var(--s4);border-radius:8px;background:var(--s0);padding:10px 12px 9px;font-size:12px;color:var(--s8);outline:0;resize:none;text-align:right;transition:border-color .2s,box-shadow .25s var(--ease)}
+.inp::placeholder{color:var(--s5)}
+.inp:hover{border-color:var(--s5)}
+.inp:focus{border-color:var(--p);box-shadow:0 0 0 3px var(--ring)}
+.inp.err{border-color:var(--err);box-shadow:0 0 0 3px rgba(217,45,32,.12)}
+.wtype{gap:6px}
+.wtype .ar{width:16px;height:30px;display:grid;place-items:center}
+.up{transform:rotate(-90deg)}
+.down{transform:rotate(90deg)}
+
+/* chat */
+.cbx{left:20px;right:410px;top:160px;height:844px;overflow:hidden;border-radius:16px 0 0 16px;transition:right .45s var(--ease)}
+.chh{left:0;right:0;top:0;height:55px;background:#E7E7E7;border-bottom:1px solid var(--s4);z-index:2}
+.chh .who{position:absolute;right:16px;top:4px;display:flex;align-items:center;gap:8px}
+.chh .who div{width:80px;text-align:right;line-height:1.6}
+.chh .who b{display:block;font-size:14px;font-weight:500;color:var(--s8)}
+.chh .who small{font-size:12px;color:var(--s6)}
+.ph32{width:32px;height:32px;border-radius:40px;background:#F5F5F5;border:1px solid var(--h6)}
+.chh .tools{position:absolute;left:16px;top:8px;display:flex;gap:8px;direction:ltr}
+.chh .tools button{width:40px;height:40px;padding:8px;border-radius:50%;transition:background-color .2s}
+.chh .tools button:hover{background:rgba(0,0,0,.05)}
+.thr{left:0;right:0;top:55px;height:700px;background:#EDEDED url(img/fig/chat-pattern.png) 0 0/723px 650px;overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;align-items:center;gap:12px;padding:21px 40px 24px}
+.date{flex:none;height:24px;padding:0 8px;border-radius:2px;background:#F5F5F5;font-size:12px;font-weight:700;color:var(--s6);line-height:24px;margin-bottom:6px}
+.bb{position:relative;flex:none;width:364px;border-radius:16px;padding:12px 12px 6px;font-size:14px;font-weight:500;color:var(--s7);line-height:2;animation:pop .35s var(--ease)}
+.bb p{width:340px}
+.bb.in{align-self:flex-end;background:#F8F8F8}
+.bb.in time{display:block;margin-top:18px;font-size:12px;font-weight:400;color:var(--s6);line-height:1.6}
+.bb.me{align-self:flex-start;background:#CADCF2;padding-bottom:28px}
+.bb.me p{text-align:justify}
+.bb .meta{position:absolute;right:16px;bottom:6px;display:flex;align-items:center;gap:3px;font-size:12px;font-weight:400;color:var(--s6);line-height:1.6}
+.bb .tail{position:absolute;bottom:0}
+.bb.in .tail{left:-8px;bottom:0;transform:scaleX(-1)}
+.bb.me .tail{right:-8px}
+.dtk{position:relative;width:17px;height:12px}
+.dtk img{position:absolute;top:2.5px}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.cmp{left:0;right:0;top:755px;height:89px;background:#EDEDED url(img/fig/chat-pattern.png) 0 0/723px 650px;border-top:0;display:flex;align-items:center;justify-content:center;padding:16px 24px}
+.cin{position:relative;width:610px;height:42px;background:var(--s0);border:1px solid rgba(0,0,0,.08);box-shadow:0 4px 14px rgba(0,0,0,.08);border-radius:10px;padding:9px 12px;display:flex;align-items:center;gap:10px;transition:border-color .2s,box-shadow .25s var(--ease);transition-property:border-color,box-shadow,width}
+.cin:focus-within{border-color:var(--p);box-shadow:0 0 0 3px var(--ring)}
+.cin input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:14px;color:var(--s8);caret-color:var(--s9)}
+.cin input::placeholder{color:var(--s5)}
+.cin .lg{display:flex;gap:8px;direction:ltr}
+.cin button{width:24px;height:24px;transition:transform .2s var(--ease)}
+.cin button:hover{transform:scale(1.1)}
+#stage.mini .cin{width:780px}
+.glist{right:20px;top:160px;width:390px;height:844px;background:var(--s0);overflow:hidden;border-radius:0 16px 16px 0}
+.glh{left:0;right:0;top:0;height:55px;background:#F7F7F7}
+.glh .cb{position:absolute;right:12px;top:19px}
+.glh span{position:absolute;right:42px;top:0;line-height:55px;font-size:14px;font-weight:500;color:var(--s8)}
+.convs{left:0;right:0;top:55px;bottom:0;overflow-y:auto;scrollbar-width:none}
+.cv{position:relative;height:85px;background:var(--s0);border-bottom:1px solid var(--h4);cursor:pointer;transition:background-color .2s}
+.cv:hover{background:#F6F7F9}
+.cv.on{background:#EEF2F7}
+.cv .cb{position:absolute;right:12px;top:34px}
+.cv .ph42{position:absolute;right:42px;top:22px;width:42px;height:42px;border-radius:40px;background:var(--s1);border:1px solid var(--h6)}
+.cv .tt{position:absolute;right:94px;top:16px;width:197px;text-align:right}
+.cv .tt b{display:block;font-size:14px;font-weight:600;color:var(--s8);line-height:1.6}
+.cv .tt p{margin-top:2px;font-size:12px;color:var(--s6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.8}
+.cv .tt p strong{font-weight:500;color:var(--s7)}
+.cv .tm{position:absolute;left:16px;top:14px;width:28px;font-size:12px;color:var(--s6);line-height:1.6;text-align:left}
+.cv .un{position:absolute;left:16px;top:38px;width:20px;height:20px;border-radius:16px;background:var(--err);color:var(--s0);font-size:14px;font-weight:700;display:grid;place-items:center;line-height:1}
+.cv .dtk{position:absolute;left:16px;top:46px}
+.fab{width:64px;height:64px;border-radius:64px;background:var(--p);display:grid;place-items:center;z-index:3;box-shadow:0 6px 16px rgba(8,77,144,.3);transition:transform .25s var(--ease),background-color .2s}
+.fab:hover{transform:scale(1.05);background:#063E75}
+.fab:active{transform:scale(.95)}
+.grp{left:0;top:0;width:390px;height:844px;background:var(--s0);display:none;z-index:4}
+.grp.on{display:block;animation:fin .3s var(--ease)}
+.gh{right:24px;top:20px;display:flex;align-items:center;gap:14px;font-size:16px;font-weight:700;color:var(--s9);line-height:1.6}
+.gh button{width:24px;height:24px;border-radius:50%}
+.gsub{right:62px;top:53px;font-size:12px;color:var(--s6)}
+.gsrch{left:24px;top:112px;width:342px;height:34px;background:var(--s1);border:1px solid var(--h4);border-radius:6px;cursor:text}
+.gsrch img{position:absolute;left:12px;top:9.5px}
+.gsrch input{position:absolute;inset:0;width:100%;border:0;outline:0;background:none;padding:0 12px 0 36px;font-size:12px;color:var(--s8)}
+.gsrch input::placeholder{color:var(--s5)}
+.gsrch:focus-within{border-color:var(--p);box-shadow:0 0 0 3px var(--ring)}
+.pills{left:24px;top:178px;width:342px;height:38px;display:flex;gap:10px;overflow-x:auto;scrollbar-width:none}
+.pill{height:38px;flex:none;border-radius:38px;background:var(--s1);display:flex;align-items:center;gap:8px;padding-left:12px;font-size:12px;font-weight:500;color:var(--s9);cursor:pointer;animation:pop .3s var(--ease)}
+.pill .pa{position:relative;width:38px;height:38px}
+.pill .pa img.a{width:38px;height:38px;border-radius:100px;border:1px solid var(--s9);object-fit:cover}
+.pill .pa .x{position:absolute;inset:0;border-radius:100px;background:var(--p);display:grid;place-items:center;opacity:0;transition:opacity .2s}
+.pill:hover .pa .x{opacity:1}
+.plist{left:24px;width:342px;overflow-y:auto;scrollbar-width:none}
+.prw{position:relative;height:75px;cursor:pointer}
+.prw::after{content:"";position:absolute;left:0;width:310px;bottom:0;height:1px;background:var(--h4)}
+.prw .cb{position:absolute;right:0;top:15.5px;width:20px;height:20px}
+.prw .cb img{width:12px;height:9px}
+.prw .pa{position:absolute;right:32px;top:4.5px;width:42px;height:42px;border-radius:100px;border:1px solid var(--s9);object-fit:cover}
+.prw .tx{position:absolute;right:86px;top:0;text-align:right}
+.prw .tx b{display:block;font-size:14px;font-weight:600;color:var(--s8);line-height:1.8}
+.prw .tx small{display:block;font-size:12px;font-weight:500;color:var(--s6);letter-spacing:.6px;direction:ltr;text-align:right;line-height:1.8}
+.prw:hover .tx b{color:var(--p)}
+.gl342{left:24px;width:342px;height:1px;background:var(--h4)}
+.cam{left:142px;top:112px;width:106px;height:106px;border-radius:90px;background:var(--s1);border:1px solid var(--h4);display:grid;place-items:center;cursor:pointer;transition:background-color .2s}
+.cam:hover{background:#E8E8E8}
+.cam .pl{position:absolute;left:31.5px;top:35.5px}
+.gname{left:24px;top:242px;width:358px;height:43px;background:var(--s1);border:1px solid var(--h4);border-radius:6px;padding:9px 10px;font-size:14px;color:var(--s8);outline:0;transition:border-color .2s,box-shadow .25s var(--ease)}
+.gname::placeholder{color:var(--s5)}
+.gname:focus{border-color:var(--p);box-shadow:0 0 0 3px var(--ring)}
+.gname.err{border-color:var(--err)}
+.gcount{right:24px;top:310px;font-size:16px;font-weight:700;color:var(--p)}
+
+/* ---- chat, extended: avatars, DMs, selection, reply, delete, in-chat search ---- */
+.cav{display:inline-grid;place-items:center;border-radius:50%;overflow:hidden;background:var(--c,#EEF0F3);color:var(--f,#535354);font-weight:500;flex:none;line-height:1;letter-spacing:0;user-select:none;border:0}
+.cav img{width:100%;height:100%;object-fit:cover;display:block}
+
+.chh .who div{width:auto;max-width:300px}
+#cSub.typ{color:var(--p)}
+/* list header: normal / selection */
+.glh .gn,.glh .gs,.glh .gq{position:absolute;inset:0;display:flex;align-items:center;gap:6px;padding:0 16px}
+.glh span{position:static;line-height:normal}
+.glh .cb{position:static}
+.glh .gn span{flex:1}
+.glh .gs{display:none}
+.glist.sel .glh .gn{display:none}
+.glist.sel .glh .gs{display:flex}
+.glh .gq{display:none}
+.glist.srq .glh .gn{display:none}
+.glist.srq .glh .gq{display:flex;animation:fin .2s var(--ease)}
+.glist.sel .glh .gq{display:none}
+.glh .gq .ci{flex:1;height:36px;background:var(--s0);border:1px solid var(--s4);border-radius:8px;display:flex;align-items:center;gap:8px;padding:0 10px;cursor:text}
+.glh .gq .ci:focus-within{border-color:var(--p);box-shadow:0 0 0 3px var(--ring)}
+.glh .gq input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:13px;color:var(--s8)}
+.glh .gs #selN{flex:1;font-size:13px;font-weight:500;color:var(--s8)}
+.tlink{height:32px;padding:0 10px;border-radius:8px;font-size:13px;font-weight:500;color:var(--p);transition:background-color .2s}
+.tlink:hover{background:rgba(8,77,144,.08)}
+.glist.sel #newBtn{transform:scale(0);pointer-events:none}
+.sbtn{height:30px;padding:0 10px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:500;color:var(--p);background:#EEF3F9;transition:background-color .2s,color .2s,opacity .2s}
+.sbtn:hover{background:#E2EAF4}
+.sbtn.dng{color:var(--err);background:#FDEEEC}
+.sbtn.dng:hover{background:#FBE0DC}
+.sbtn:disabled{display:none}
+.glh .gs .sbtn{animation:fin .2s var(--ease)}
+.glh .gs .sall{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--s7);padding:6px 8px;border-radius:8px;cursor:pointer;transition:background-color .2s}
+.glh .gs .sall:hover{background:rgba(0,0,0,.05)}
+.vsep{width:1px;height:20px;background:var(--s4);margin:0 2px}
+.ibt{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--p);transition:background-color .2s,color .2s}
+.ibt:hover{background:rgba(8,77,144,.08)}
+.ibt.dng{color:var(--err)}
+.ibt.dng:hover{background:rgba(217,45,32,.08)}
+.ibt:disabled{color:var(--s5);background:none;cursor:default}
+.pbtn.dz{color:var(--err);border-color:var(--err)}
+.pbtn.dz:hover{background:rgba(217,45,32,.06)}
+/* folded list: avatar rail */
+.glist{transition:width .4s var(--ease)}
+#p-chat.fold .glist{width:84px}
+#p-chat.fold .cbx{right:104px}
+#lFold svg{transition:transform .4s var(--ease)}
+#p-chat.fold #lFold svg{transform:scaleX(-1)}
+#p-chat.fold .glh .gn{justify-content:center;padding:0}
+#p-chat.fold .glh .gn span,#p-chat.fold #lMore{display:none}
+#p-chat.fold .cv .tt,#p-chat.fold .cv .tm,#p-chat.fold .cv .dtk{opacity:0;pointer-events:none}
+#p-chat.fold .cv .cav{right:20px}
+#p-chat.fold .cv .odot{right:52px}
+#p-chat.fold .cv .un{left:12px;top:14px;min-width:18px;height:18px;padding:0 5px;font-size:11px;box-shadow:0 0 0 2px var(--s0)}
+#p-chat.fold #newBtn{left:14px;width:56px;height:56px}
+.cv .tt{transition:right .3s var(--ease),width .3s var(--ease),opacity .2s}
+.cv .tm,.cv .dtk{transition:opacity .2s}
+.tbtn{height:30px;padding:0 10px;border-radius:6px;font-size:12px;font-weight:600;color:var(--p);transition:background-color .2s}
+.tbtn:hover{background:rgba(8,77,144,.08)}
+.tbtn.dng{color:var(--err)}
+.tbtn.dng:hover{background:rgba(217,45,32,.08)}
+.tbtn:disabled{color:var(--s5);background:none;cursor:default}
+/* conversation rows */
+.cv .cb{right:16px;top:33.5px;opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .2s,transform .25s var(--ease)}
+.glist.sel .cv .cb{opacity:1;transform:none;pointer-events:auto}
+.cv .cav{position:absolute;right:16px;top:21px;transition:right .3s var(--ease)}
+.glist.sel .cv .cav{right:46px}
+.cv .tt{right:70px;width:222px;transition:right .3s var(--ease),width .3s var(--ease)}
+.glist.sel .cv .tt{right:100px;width:192px}
+.cv .tt b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cv .tt p .sys{color:var(--p);font-weight:500}
+.cv .tm{width:auto;min-width:28px}
+.cv .un{width:auto;min-width:20px;padding:0 6px;font-size:12px;font-weight:400;background:#3D7CC0}
+.cv .dtk.one img{filter:grayscale(1);opacity:.55}
+.cv.sl{background:#EAF1F9}
+/* thread */
+.bb{width:auto;min-width:110px;max-width:400px;animation:none}
+.bb.nw{animation:pop .35s var(--ease)}
+.bb p{width:auto;max-width:376px;white-space:pre-wrap;word-break:break-word}
+.bb.in time{margin-top:4px;text-align:left}
+.bb .snd{display:block;font-size:12px;font-weight:700;line-height:1.6;color:var(--c)}
+.bb .rq{display:block;margin:2px 0 6px;padding:4px 10px;border-right:3px solid var(--p);border-radius:6px;background:rgba(8,77,144,.07);cursor:pointer;line-height:1.6;max-width:376px}
+.bb.me .rq{background:rgba(255,255,255,.45)}
+.bb .rq b{display:block;font-size:12px;font-weight:700;color:var(--p)}
+.bb .rq span{display:block;font-size:12px;color:var(--s6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bb .mb{position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.07);display:grid;place-items:center;opacity:0;transition:opacity .15s,background-color .2s;z-index:1}
+.bb:hover .mb,.bb .mb:focus-visible{opacity:1}
+.bb .mb:hover{background:rgba(0,0,0,.13)}
+.bb.flash{animation:flash 1.4s var(--ease)}
+@keyframes flash{0%,45%{box-shadow:0 0 0 3px rgba(8,77,144,.5)}100%{box-shadow:0 0 0 0 rgba(8,77,144,0)}}
+mark.hl{background:#FFE58A;color:inherit;border-radius:3px;padding:0 1px}
+mark.hl.cur{background:#FFB020}
+.sysm{flex:none;padding:3px 12px;border-radius:12px;background:rgba(0,0,0,.2);color:#fff;font-size:12px;font-weight:600;line-height:1.8}
+.unl{flex:none;align-self:stretch;margin:2px -40px;padding:2px 0;text-align:center;font-size:12px;font-weight:600;color:var(--p);background:rgba(255,255,255,.75)}
+.empt{margin:auto;width:290px;padding:22px 20px;border-radius:16px;background:rgba(255,255,255,.88);text-align:center;font-size:13px;color:var(--s7);line-height:1.8}
+.empt b{display:block;font-size:15px;color:var(--s9);margin-bottom:2px}
+.cbx.rep .thr{height:652px}
+.rbar{left:0;right:0;top:707px;height:48px;background:#F4F4F4;border-top:1px solid var(--s4);display:none;align-items:center;gap:10px;padding:0 18px 0 14px;z-index:2}
+.cbx.rep .rbar{display:flex;animation:fin .2s var(--ease)}
+.rbar i{width:3px;height:30px;border-radius:2px;background:var(--p);flex:none}
+.rbar div{flex:1;min-width:0;line-height:1.6}
+.rbar b{display:block;font-size:12px;font-weight:700;color:var(--p)}
+.rbar span{display:block;font-size:12px;color:var(--s6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbar button,.csr button{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;transition:background-color .2s}
+.rbar button:hover,.csr button:hover{background:rgba(0,0,0,.06)}
+.csr button:disabled{opacity:.35;background:none;cursor:default}
+/* in-chat search bar */
+.csr{position:absolute;inset:0;background:#E7E7E7;display:none;align-items:center;gap:6px;padding:0 14px;z-index:3}
+.csr.on{display:flex;animation:fin .2s var(--ease)}
+.csr .ci{flex:1;height:36px;background:var(--s0);border:1px solid var(--s4);border-radius:8px;display:flex;align-items:center;gap:8px;padding:0 10px;cursor:text}
+.csr .ci:focus-within{border-color:var(--p);box-shadow:0 0 0 3px var(--ring)}
+.csr .ci input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:13px;color:var(--s8)}
+.csr:not(.has) #csrN,.csr:not(.has) #csrUp,.csr:not(.has) #csrDn{display:none}
+.csr #csrN{min-width:52px;text-align:center;font-size:12px;color:var(--s6)}
+/* popover menus */
+.pmenu{width:190px;background:var(--s0);border-radius:12px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.04);z-index:8;display:none}
+.pmenu.on{display:block;animation:fin .15s var(--ease)}
+.pmenu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:8px;font-size:13px;font-weight:500;color:var(--s8);text-align:right;transition:background-color .15s}
+.pmenu button:hover{background:var(--s1)}
+.pmenu button svg{flex:none;color:var(--s6)}
+.pmenu .dng,.pmenu .dng svg{color:var(--err)}
+.pmenu p{padding:8px 10px 6px;font-size:13px;font-weight:600;color:var(--s9);line-height:1.7}
+.pmenu .row2{display:flex;gap:6px;padding:4px}
+.pmenu .row2 button{justify-content:center;padding:7px 8px}
+.pmenu .row2 .dng{background:rgba(217,45,32,.08)}
+.fmenu{left:24px;top:654px}
+.hmenu{left:16px;top:52px}
+.lmenu{left:12px;top:50px;width:210px}
+.lmb{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;transition:background-color .2s}
+.lmb:hover{background:rgba(0,0,0,.05)}
+/* online dot on the avatar */
+.odot{position:absolute;width:12px;height:12px;border-radius:50%;background:#22C55E;box-shadow:0 0 0 2px var(--s0);pointer-events:none}
+.cv .odot{right:48px;top:52px;transition:right .3s var(--ease)}
+.glist.sel .cv .odot{right:78px}
+.cv:hover .odot{box-shadow:0 0 0 2px #F6F7F9}.cv.on .odot{box-shadow:0 0 0 2px #EEF2F7}.cv.sl .odot{box-shadow:0 0 0 2px #EAF1F9}
+#cAv{position:relative;display:block}
+#cAv .odot{left:-1px;bottom:-1px;width:10px;height:10px;box-shadow:0 0 0 2px #E7E7E7}
+.chh .tools button svg{display:block}
+/* contact rows (no checkbox) and avatars in pickers */
+.prw .pa{border:0}
+.prw .cav.pa{position:absolute;right:32px;top:4.5px}
+.prw.nc .cav.pa{right:0}
+.prw.nc .tx{right:54px}
+.prw.nc .tx small.st{letter-spacing:0;direction:rtl;color:var(--p)}
+.pill .pa .cav{display:grid}
+.cam .gph{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.cam.has .pl,.cam.has>img:not(.gph){display:none}
+/* new group, members step: the chosen-members strip opens smoothly only once someone is picked */
+#grp1 .pills{transition:opacity .25s var(--ease),transform .35s var(--ease)}
+#grp1 .gl342{transition:top .35s var(--ease),opacity .25s}
+#grp1 #pick{transition:top .35s var(--ease),height .35s var(--ease)}
+#grp1:not(.has) .pills{opacity:0;transform:translateY(-10px);pointer-events:none}
+#grp1:not(.has) .gl342{top:162px!important;opacity:0}
+#grp1:not(.has) #pick{top:162px!important;height:386px!important}
+/* send: grey and inactive until there is text, brand blue when it can send */
+#send{color:var(--s5);cursor:default}
+#send:not(:disabled){color:var(--p);cursor:pointer}
+#send:disabled:hover{transform:none}
+
+/* notifications */
+.nd{left:156px;top:60px;width:356px;height:434px;background:var(--s0);border-radius:10px;box-shadow:0 0 10px rgba(0,0,0,.25);z-index:40;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .2s,transform .3s var(--ease),visibility 0s linear .3s}
+.nd.on{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .3s var(--ease)}
+.nd .caret{left:18px;top:-10px}
+.nd h4{position:absolute;right:16px;top:16px;font-size:16px;font-weight:600;color:var(--s9);line-height:1.6}
+.ntabs{position:absolute;right:16px;top:53px;display:flex;gap:30px;font-size:14px}
+.ntabs button{color:var(--s7);line-height:25px}
+.ntabs button.on{font-weight:600;color:var(--s9)}
+.nline{left:16px;top:82px;width:324px;height:1px;background:var(--s4)}
+.nact{top:81.5px;height:2px;background:var(--p);border-radius:2px;transition:left .3s var(--ease),width .3s var(--ease)}
+.nlist{left:16px;top:102px;width:324px;display:flex;flex-direction:column;gap:12px}
+.ni{position:relative;height:68px;flex:none;background:#F4F4F4;border:1px solid var(--h4);border-radius:8px;transition:background-color .2s}
+.ni:hover{background:#EFEFEF}
+.ni .nic{position:absolute;right:3.5px;top:19px;width:30px;height:30px;border-radius:30px;padding:4px}
+.ni b{position:absolute;right:40px;top:8px;font-size:14px;font-weight:600;color:var(--s8);line-height:1.6}
+.ni small{position:absolute;right:40px;top:35px;font-size:12px;color:var(--s6);line-height:1.6}
+.ni a{position:absolute;left:10px;top:36px;font-size:12px;font-weight:500;color:var(--p);cursor:pointer;line-height:1.6}
+.ni a:hover{text-decoration:underline}
+
+/* popups */
+.ov{position:absolute;inset:0;z-index:60;visibility:hidden;transition:visibility 0s linear .35s}
+.ov.on{visibility:visible;transition:none}
+.ov .scrim{position:absolute;inset:0;background:rgba(0,10,25,.45);opacity:0;transition:opacity .3s var(--ease)}
+.ov.on .scrim{opacity:1}
+.pop{position:absolute;left:503px;top:50%;width:434px;background:var(--s0);border-radius:20px;overflow:hidden;opacity:0;transform:translateY(-46%) scale(.97);transition:opacity .25s var(--ease),transform .4s var(--ease)}
+.ov.on .pop{opacity:1;transform:translateY(-50%)}
+.pop .x{position:absolute;left:24px;top:24px;width:24px;height:24px;border-radius:50%;z-index:2;transition:background-color .2s}
+.pop .x:hover{background:var(--s1)}
+.pop h3{position:absolute;left:0;right:0;top:24px;text-align:center;font-size:18px;font-weight:600;color:var(--s9)}
+.pop .q{position:absolute;left:0;right:0;top:177px;text-align:center;font-size:18px;font-weight:600;color:var(--s9)}
+.pop .il{position:absolute;left:169px;top:48px;width:96px;height:96px}
+.pbtn{position:absolute;height:48px;border-radius:8px;padding:0 15px;font-size:14px;border:1px solid var(--p);transition:background-color .2s,transform .2s var(--ease)}
+.pbtn.pr{background:var(--p);color:var(--s0);font-weight:700}
+.pbtn.prw:hover{background:#063E75;border-color:#063E75}
+.pbtn.sc{background:var(--s0);color:var(--p);font-weight:500}
+.pbtn.sc:hover{background:rgba(8,77,144,.06)}
+.pbtn:active{transform:scale(.98)}
+.pbtn:disabled,.wbtn:disabled{opacity:.4;cursor:default;transform:none!important}
+.pbtn.pr:disabled{background:var(--p);border-color:var(--p)}
+.wbtn:disabled{background:var(--p);box-shadow:none}
+.pbtn.dg{background:var(--err);border-color:var(--err);color:#fff;font-weight:700}
+.pbtn.dg:hover{background:#B42318;border-color:#B42318}
+.pop .inp{position:absolute;border-radius:6px}
+.mbox{left:49px;top:156px;width:336px;height:42px;border:1px solid var(--s4);border-radius:6px;padding:9px 12px;display:flex;align-items:center;gap:8px;transition:border-color .2s,box-shadow .25s var(--ease)}
+.mbox:focus-within{border-color:var(--p);box-shadow:0 0 0 3px var(--ring)}
+.mbox input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:12px;color:var(--s8)}
+.mbox input::placeholder{color:var(--s5)}
+.mbox .lg{display:flex;gap:8px;direction:ltr}
+.phn{left:48px;top:184px;width:337px;height:42px;background:#F7F7F7;border:1px solid var(--h4);border-radius:6px;text-align:center;line-height:42px;font-size:18px;font-weight:500;color:var(--s8);letter-spacing:.9px;direction:ltr}
+
+.toast{position:absolute;left:50%;bottom:36px;z-index:90;transform:translate(-50%,14px);background:#1F2733;color:#fff;font-size:15px;padding:10px 18px;border-radius:12px;display:flex;gap:8px;align-items:center;opacity:0;pointer-events:none;transition:opacity .3s var(--ease),transform .4s var(--ease);box-shadow:0 12px 28px rgba(0,0,0,.3);white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+  <!-- Microsoft Clarity -->
+  <script type="text/javascript">
+    (function(c,l,a,r,i,t,y){
+        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "ww2spg6lgk");
+  </script>
+</head>
+<body>
+
+<aside class="panel" id="panel">
+  <a class="back" href="../../project.html?id=admin-panel">← Back to case study</a>
+  <h1>Admin Panel<br>Interactive prototype</h1>
+  <p>Sign-in, member management and chat, rebuilt from the Figma file on its own grid, with the case-study colours. Anything that wasn’t designed shows a “not available in this version” notice.</p>
+  <p>Demo code: <b>12345</b>. Number <b>09123456789</b> signs in; any other number goes to sign-up. A wrong code shows the error states.</p>
+  <div id="screenNav"></div>
+</aside>
+
+<div class="pan-hint" id="panHint" hidden>Desktop design · swipe sideways ↔</div>
+<div class="device" id="dev"><div id="stage">
+
+<!-- ================= AUTH ================= -->
+<section class="view" id="v-auth">
+  <div class="A aleft">
+    <!-- login -->
+    <div class="A form" id="fLogin">
+      <h1>ورود | ثبت نام</h1>
+      <p class="lead">سلام!<br>لطفا شماره موبایل خود را وارد کنید.</p>
+      <label class="fld" id="phoneF" style="top:172px"><img class="ic" src="img/ui/phone.svg" width="19" height="19" alt="" style="right:15.5px"><span class="ph">شماره موبایل</span><span class="lg">شماره موبایل</span><input id="phone" inputmode="numeric" maxlength="11" autocomplete="off" aria-label="شماره موبایل"></label>
+      <button class="big" id="toOtp" style="top:336px">تایید</button>
+    </div>
+    <!-- otp -->
+    <div class="A form" id="fOtp" hidden>
+      <h1 id="otpT">کد تایید را وارد کنید</h1>
+      <p class="lead" id="otpM"></p>
+      <div class="otp" id="otp"><i></i><i></i><i></i><i></i><i></i><input inputmode="numeric" maxlength="5" autocomplete="one-time-code" aria-label="کد تایید"></div>
+      <div class="timer" id="timer"></div>
+      <button class="big" id="otpOk" style="top:336px">تایید</button>
+    </div>
+    <!-- sign up -->
+    <div class="A form" id="fSign" hidden>
+      <h1>ثبت نام</h1>
+      <p class="lead">سلام!<br>لطفا اطلاعات زیر را تکمیل کنید.</p>
+      <label class="fld" id="nameF" style="top:172px"><span class="ic" style="right:12px;width:20px;height:20px"><img src="img/ui/user20-head.svg" alt="" style="position:absolute;left:6.16px;top:1.11px;width:7.78px;height:7.78px"><img src="img/ui/user20-body.svg" alt="" style="position:absolute;left:2.73px;top:10px;width:14.63px;height:8.89px"></span><span class="ph">نام و نام‌خانوادگی<sup>*</sup></span><span class="lg">نام و نام‌خانوادگی</span><input id="sName" autocomplete="off" aria-label="نام و نام‌خانوادگی" style="font-size:16px;text-align:right"></label>
+      <label class="fld" id="mailF" style="top:250px;border-radius:8px"><img class="ic" src="img/ui/sms20.svg" width="20" height="20" alt="" style="right:12px"><span class="ph">ایمیل</span><span class="lg">ایمیل</span><input id="sMail" type="email" autocomplete="off" aria-label="ایمیل" style="font-size:16px;direction:ltr;text-align:right"></label>
+      <button class="big" id="signOk" style="top:414px">تایید</button>
+    </div>
+  </div>
+  <div class="A aright"><div class="bg"></div><div class="blur"></div></div>
+</section>
+
+<!-- ================= PANEL ================= -->
+<section class="view" id="v-panel">
+  <aside class="A side" id="side">
+    <button class="A tog" id="tog" aria-label="باز و بسته کردن منو"><img class="o" src="img/ui/side-toggle.svg" width="24" height="24" alt=""><img class="c" src="img/ui/side-open-arrow-left.svg" width="24" height="24" alt=""></button>
+    <div class="slogo" aria-label="لوگو (پنهان)"><img class="lb" src="img/fig/logo-side.png" alt=""><img class="ls" src="img/fig/logo-big.png" alt=""></div>
+    <i class="A sline"></i>
+    <div class="A act" id="act"><i class="cu t"></i><i class="apill"></i><i class="cu b"></i></div>
+    <div class="A hi">سلام!<br>فروشنده عزیز</div>
+    <div id="nav"></div>
+    <a class="A it na" style="top:968px"><span class="ic"><img src="img/ui/side-setting.svg" width="20" height="20" alt=""></span><span class="lb">تنظیمات</span></a>
+    <a class="A it out" id="logout" style="top:1027px"><span class="ic"><img src="img/ui/side-logout.svg" width="20" height="20" alt=""></span><span class="lb">خروج از حساب</span></a>
+  </aside>
+
+  <main class="A box">
+    <header class="A hd">
+      <div class="A crumb" id="crumb"></div>
+      <span class="A me-n">امیرحسین باقری</span>
+      <img class="A me-a" src="img/avatar.png" alt="">
+      <button class="A bell" id="bell" aria-label="اعلان‌ها"><img src="img/ui/bell-head.svg" width="20" height="20" alt=""><img class="dot" src="img/ui/dot-red.svg" width="6" height="6" alt=""></button>
+    </header>
+    <div class="A nd" id="nd">
+      <img class="A caret" src="img/ui/notif-caret.svg" width="18" height="10" alt="">
+      <h4>اعلان ها</h4>
+      <div class="ntabs" id="ntabs"><button class="on" data-k="">همه</button><button data-k="m">پیام ها</button><button data-k="o">سفارشات</button><button data-k="r">درخواست ها</button></div>
+      <i class="A nline"></i><i class="A nact" id="nact"></i>
+      <div class="A nlist" id="nlist"></div>
+    </div>
+
+    <!-- members / customers -->
+    <section class="pg" id="p-customers">
+      <h2 class="A ttl">مدیریت مشتریان</h2>
+      <button class="A ai sq na" style="left:20px;top:160px" aria-label="خروجی"><img src="img/ui/download.svg" width="16" height="16" alt=""></button>
+      <button class="A ai sq" id="fbtn" style="left:72px;top:160px" aria-label="فیلتر"><img src="img/ui/filter.svg" width="16" height="16" alt=""></button>
+      <div class="A ai dd" data-dd="ops" data-ph="انجام عملیات" data-opts="انتخاب مشتری‌ها|ارسال اعلان به انتخاب‌شده‌ها|حذف انتخاب‌شده‌ها" style="left:124px;top:160px;width:329px"></div>
+      <label class="A ai srch" style="left:465px;right:20px;top:160px"><img src="img/ui/search.svg" width="15" height="15" alt=""><input id="cq" placeholder="جست و جو"></label>
+      <div class="A fpan" id="fpan">
+        <img class="A caret" src="img/ui/filter-caret.svg" width="18" height="10" alt="">
+        <div class="A dd fs" data-dd="lvl" data-ph="سطح مشتری" data-opts="همه|معمولی|وی‌آی‌پی|سی‌آی‌پی|جدید" data-arrow="arrow-down14" style="right:12px;top:16px;width:230px"></div>
+        <div class="A dd fs" data-dd="st" data-ph="وضعیت مشتری" data-opts="همه|فعال|غیرفعال" data-arrow="arrow-down14" style="right:254px;top:16px;width:230px"></div>
+        <div class="A dd fs" data-dd="day" data-ph="آخرین خرید" data-opts="همه|امروز|۷ روز اخیر|۳۰ روز اخیر|۹۰ روز اخیر|بازه‌ی دلخواه" data-arrow="arrow-down14" style="right:496px;top:16px;width:230px"></div>
+        <button type="button" class="A dfl" id="dFrom" data-f="a" style="right:498px;top:16px;width:128px"><span>از تاریخ</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7F7F81" stroke-width="1.6" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg></button>
+        <button type="button" class="A dfl" id="dTo" data-f="b" style="right:638px;top:16px;width:128px"><span>تا تاریخ</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7F7F81" stroke-width="1.6" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg></button>
+        <div class="A cal" id="cal" style="top:64px"></div>
+        <button class="A btn pr" id="fApply" style="left:138px;top:16px;width:160px" disabled>اعمال</button>
+        <button class="A btn sc" id="fCancel" style="left:16px;top:16px;width:110px">انصراف</button>
+      </div>
+      <div class="A th" id="cth" style="left:20px;right:20px;top:224px"></div>
+      <div class="A rows" id="ctbl" style="left:20px;right:20px;top:282px"></div>
+      <p class="A tcount" id="ccount"></p>
+      <div class="A pager" data-pager></div>
+    </section>
+
+    <!-- customer details -->
+    <section class="pg" id="p-customer">
+      <h2 class="A ttl"><button data-go="customers" aria-label="بازگشت"><img src="img/ui/arrow-right24.svg" width="24" height="24" alt=""></button>اطلاعات مشتری</h2>
+      <div class="A" style="left:20px;right:360px;top:146px;height:118px">
+        <div class="A tabs" id="dTabs"><button class="tab on" data-t="cur" style="right:0;width:180px">سفارشات جاری<span class="badge">6</span></button><button class="tab" data-t="hist" style="right:196px;width:180px">سوابق فعالیت‌ها</button></div>
+        <i class="A tline" style="top:56px"></i>
+        <div id="dChips"></div>
+      </div>
+      <div id="dTools"></div>
+      <div class="A th" id="dth" style="left:20px;right:360px"></div>
+      <div class="A rows" id="dtbl" style="left:20px;right:360px"></div>
+      <div class="A pager" data-pager id="dPager"></div>
+      <div class="A ubox" id="ubox"></div>
+    </section>
+
+    <!-- wallet -->
+    <section class="pg" id="p-wallet">
+      <h2 class="A ttl"><button data-go="customer" aria-label="بازگشت"><img src="img/ui/arrow-right24.svg" width="24" height="24" alt=""></button>مدیریت کیف‌پول</h2>
+      <div class="A" style="left:20px;right:360px;top:146px;height:54px">
+        <button class="tab on" style="right:0;width:196px;height:53px">سوابق تراکنش‌های مشتری</button>
+        <button class="tab na" style="right:216px;width:156px;height:53px">تاریخچه استفاده</button>
+        <button class="tab na" style="right:392px;width:156px;height:53px">تاریخچه واریز</button>
+        <i class="A tline" style="top:53px"></i>
+      </div>
+      <button class="A ai sq na" style="left:20px;top:223px" aria-label="خروجی"><img src="img/ui/download.svg" width="16" height="16" alt=""></button>
+      <button class="A ai sq na" style="left:72px;top:223px" aria-label="فیلتر"><img src="img/ui/filter.svg" width="16" height="16" alt=""></button>
+      <label class="A ai srch" style="left:124px;right:360px;top:223px"><img src="img/ui/search.svg" width="15" height="15" alt=""><input id="wq" placeholder="جست و جو"></label>
+      <div class="A th" id="wth" style="left:20px;right:360px;top:287px">
+        <span class="A sl" style="right:12px">نوع تراکنش<img src="img/ui/sort.svg" width="16" height="16" alt=""></span>
+        <span class="A sl c" style="right:186px;width:186px">تاریخ ثبت<img src="img/ui/sort.svg" width="16" height="16" alt=""></span>
+        <span class="A sl c" style="right:372px;width:186px">میزان مبلغ<img src="img/ui/sort.svg" width="16" height="16" alt=""></span>
+        <span class="A sl c" style="right:558px;left:0">توسط<img src="img/ui/sort.svg" width="16" height="16" alt=""></span>
+      </div>
+      <div class="A rows" id="wtbl" style="left:20px;right:360px;top:345px"></div>
+      <div class="A pager" data-pager></div>
+      <div class="A ubox" id="wbox"></div>
+    </section>
+
+    <!-- chat -->
+    <section class="pg" id="p-chat">
+      <h2 class="A ttl">پیام‌ها</h2>
+      <button class="A ai sq na" style="left:20px;top:160px" aria-label="خروجی"><img src="img/ui/download.svg" width="16" height="16" alt=""></button>
+      
+      <div class="A cbx" id="cbx">
+        <div class="A chh"><div class="who"><span id="cAv"></span><div><b id="cName"></b><small id="cSub"></small></div></div>
+          <div class="tools"><button id="cMore" aria-label="بیشتر" aria-haspopup="menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="#535354"><circle cx="12" cy="5.5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="18.5" r="1.8"/></svg></button></div>
+          <div class="csr" id="csr"><label class="ci"><img src="img/ui/search.svg" width="15" height="15" alt=""><input id="csrIn" placeholder="جست‌وجو در این گفت‌وگو" autocomplete="off"></label><span id="csrN"></span><button id="csrUp" aria-label="نتیجه‌ی قبلی"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#535354" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 10 4-4 4 4"/></svg></button><button id="csrDn" aria-label="نتیجه‌ی بعدی"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#535354" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg></button><button id="csrX" aria-label="بستن جست‌وجو"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#535354" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+        </div>
+        <div class="A thr" id="thread"></div>
+        <div class="A rbar" id="rbar"><i></i><div><b id="rbName"></b><span id="rbTxt"></span></div><button id="rbX" aria-label="لغو پاسخ"><img src="img/ui/close16.svg" width="16" height="16" alt=""></button></div>
+        <div class="A cmp"><label class="cin"><button id="send" aria-label="ارسال" disabled><svg width="24" height="24" viewBox="0 0 24 24"><path d="M18.07 8.51L9.51 4.23C3.76 1.35 1.4 3.71 4.28 9.46L5.15 11.2C5.4 11.71 5.4 12.3 5.15 12.81L4.28 14.54C1.4 20.29 3.75 22.65 9.51 19.77L18.07 15.49C21.91 13.57 21.91 10.43 18.07 8.51ZM14.84 12.75H9.44C9.03 12.75 8.69 12.41 8.69 12C8.69 11.59 9.03 11.25 9.44 11.25H14.84C15.25 11.25 15.59 11.59 15.59 12C15.59 12.41 15.25 12.75 14.84 12.75Z" fill="currentColor"/></svg></button><input id="msgIn" placeholder="پیام خود را بنویسید" autocomplete="off"><span class="lg"><button class="na" aria-label="پیوست"><img src="img/ui/attach-circle24-chat.svg" width="24" height="24" alt=""></button><button class="na" aria-label="ایموجی"><img src="img/ui/happyemoji24-chat.svg" width="24" height="24" alt=""></button></span></label></div>
+        <div class="A pmenu" id="cmenu" role="menu"></div>
+        <div class="A pmenu hmenu" id="hmenu" role="menu"></div>
+      </div>
+      <div class="A glist" id="glist">
+        <div class="A glh">
+          <div class="gn"><button class="lmb" id="lFold" aria-label="جمع کردن لیست" title="جمع کردن لیست"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#535354" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16M10 10l-2 2 2 2"/></svg></button><span>گفت‌وگوها</span><button class="lmb" id="lMore" aria-label="گزینه‌ها" aria-haspopup="menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="#535354"><circle cx="12" cy="5.5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="18.5" r="1.8"/></svg></button></div>
+          <div class="gq"><label class="ci"><img src="img/ui/search.svg" width="15" height="15" alt=""><input id="chq" placeholder="جست‌وجو در مکالمات" autocomplete="off"></label><button class="lmb" id="chqX" aria-label="بستن جست‌وجو"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#535354" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+          <div class="gs"><span class="cb" id="allConv" role="checkbox" aria-label="انتخاب همه" title="انتخاب همه"><img src="img/ui/tick.svg" alt=""></span><span id="selN"></span><button class="sbtn" id="selRead"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 13 4 4 8-9M10 15l2 2 9-10"/></svg>خوانده شد</button><button class="sbtn dng" id="selDel"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>حذف</button><button class="lmb" id="selOff" aria-label="لغو انتخاب" title="لغو"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#535354" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+        </div>
+        <div class="A convs" id="convs"></div>
+        <div class="A pmenu lmenu" id="lmenu" role="menu"><button id="lmSrch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>جست‌وجو</button><button id="lmSel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="m8 12 3 3 5-6"/></svg>انتخاب گفت‌وگوها</button><button id="lmRead"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 13 4 4 8-9M10 15l2 2 9-10"/></svg>علامت خوانده‌شده برای همه</button><button id="lmExp" class="na"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>خروجی</button></div>
+        <button class="A fab" id="newBtn" style="left:24px;top:756px" aria-label="گفت‌وگو یا گروه جدید" aria-haspopup="menu"><img src="img/ui/edit2-bold24.svg" width="24" height="24" alt=""></button>
+        <div class="A pmenu fmenu" id="fmenu" role="menu">
+          <button id="fmChat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg>گفت‌وگوی جدید</button>
+          <button id="fmGrp"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14a6.5 6.5 0 0 1 3 6"/></svg>گروه جدید</button>
+        </div>
+        <!-- new private chat -->
+        <div class="A grp" id="nchat">
+          <div class="A gh"><button id="ncBack" aria-label="بازگشت"><img src="img/ui/arrow-right24-b.svg" width="24" height="24" alt=""></button>گفت‌وگوی جدید</div>
+          <div class="A gsub">یک مخاطب را انتخاب کنید</div>
+          <label class="A gsrch"><img src="img/ui/search.svg" width="15" height="15" alt=""><input id="ncq" placeholder="جست و جو مخاطب ..."></label>
+          <div class="A plist" id="ncList" style="top:166px;height:660px"></div>
+        </div>
+        <!-- new group, step 1: members -->
+        <div class="A grp" id="grp1">
+          <div class="A gh"><button id="g1Back" aria-label="بازگشت"><img src="img/ui/arrow-right24-b.svg" width="24" height="24" alt=""></button>ایجاد گروه</div>
+          <div class="A gsub" id="g1Sub"></div>
+          <label class="A gsrch"><img src="img/ui/search.svg" width="15" height="15" alt=""><input id="gq" placeholder="جست و جو مخاطب ..."></label>
+          <div class="A pills" id="pills"></div>
+          <i class="A gl342" style="top:232px"></i>
+          <div class="A plist" id="pick" style="top:248px;height:300px"></div>
+          <button class="A fab" id="g1Next" style="left:24px;top:758px" aria-label="ادامه"><img src="img/ui/arrow-right30-white.svg" width="30" height="30" alt=""></button>
+        </div>
+        <!-- new group, step 2: photo + name -->
+        <div class="A grp" id="grp2">
+          <div class="A gh"><button id="g2Back" aria-label="بازگشت"><img src="img/ui/arrow-right24-b.svg" width="24" height="24" alt=""></button>ایجاد گروه</div>
+          <div class="A gsub">عکس و نام گروه</div>
+          <label class="A cam" id="gCam" title="انتخاب عکس گروه"><img src="img/ui/camera30.svg" width="25" height="22.5" alt=""><img class="pl" src="img/ui/plus12.svg" width="10" height="10" alt=""><input type="file" id="gPhoto" accept="image/*" hidden></label>
+          <input class="A gname" id="gName" placeholder="نام گروه را بنویسید">
+          <div class="A gcount" id="gCount"></div>
+          <i class="A gl342" style="top:353px"></i>
+          <div class="A plist" id="pick2" style="top:367px;height:320px"></div>
+          <button class="A fab" id="g2Done" style="left:24px;top:755px" aria-label="ساخت گروه"><img src="img/ui/tick30-white.svg" width="24.3" height="17.58" alt=""></button>
+        </div>
+      </div>
+    </section>
+  </main>
+</section>
+
+<!-- ================= POPUPS ================= -->
+<div class="ov" id="m-edit"><div class="scrim" data-x></div><div class="pop" style="height:480px">
+  <button class="x" data-x aria-label="بستن"><img src="img/ui/close24.svg" width="24" height="24" alt=""></button>
+  <h3>ویرایش مشتری</h3>
+  <input class="inp" id="eNick" placeholder="لقب مشتری را بنویسید" style="left:49px;top:109px;width:336px;height:42px">
+  <div class="A dd ms" data-dd="elvl" data-ph="سطح مشتری" data-opts="معمولی|وی‌آی‌پی|سی‌آی‌پی|جدید" data-arrow="arrow-down14" style="left:49px;top:171px;width:336px"></div>
+  <button class="pbtn sc" data-x style="left:49px;top:400px;width:160px">انصراف</button>
+  <button class="pbtn pr" id="eOk" style="left:225px;top:400px;width:160px" disabled>تایید</button>
+</div></div>
+<div class="ov" id="m-del"><div class="scrim" data-x></div><div class="pop" style="height:327px">
+  <button class="x" data-x aria-label="بستن"><img src="img/ui/close24.svg" width="24" height="24" alt=""></button>
+  <img class="il" src="img/fig/illus-delete.png" alt="">
+  <p class="q" style="color:var(--s8)" id="delQ">آیا از حذف این مشتری اطمینان دارید؟</p>
+  <button class="pbtn sc" data-x style="left:49px;top:247px;width:160px">انصراف</button>
+  <button class="pbtn dg" id="dOk" style="left:225px;top:247px;width:160px">حذف</button>
+</div></div>
+<div class="ov" id="m-cdel"><div class="scrim" data-x></div><div class="pop" style="height:327px">
+  <button class="x" data-x aria-label="بستن"><img src="img/ui/close24.svg" width="24" height="24" alt=""></button>
+  <img class="il" src="img/fig/illus-delete.png" alt="">
+  <p class="q" style="color:var(--s8)" id="cdelQ">آیا از حذف این مکالمه اطمینان دارید؟</p>
+  <button class="pbtn sc" data-x style="left:49px;top:247px;width:160px">انصراف</button>
+  <button class="pbtn dg" id="cdelOk" style="left:225px;top:247px;width:160px">حذف</button>
+</div></div>
+<div class="ov" id="m-chart"><div class="scrim" data-x></div><div class="pop mpop" style="left:290px;width:860px;height:612px">
+  <button class="x" data-x aria-label="بستن"><img src="img/ui/close24.svg" width="24" height="24" alt=""></button>
+  <h3>نمودار فعالیت‌های مشتری</h3>
+  <div class="seg2" id="mMet" style="right:40px"><button data-m="amount">مبلغ خرید</button><button data-m="orders">تعداد سفارش</button></div>
+  <div class="seg2" id="mRng" style="left:40px"><button data-r="3 ماه اخیر">۳ ماه</button><button data-r="6 ماه اخیر">۶ ماه</button><button data-r="1 سال اخیر">۱ سال</button></div>
+  <div class="A csum" id="csumL"></div>
+  <div class="A plot lg" id="plotL" style="left:40px;right:40px;top:180px;height:300px;width:auto"></div>
+  <div class="A mstats" id="mStats"></div>
+</div></div>
+<div class="ov" id="m-credit"><div class="scrim" data-x></div><div class="pop" style="height:531px">
+  <button class="x" data-x aria-label="بستن"><img src="img/ui/close24.svg" width="24" height="24" alt=""></button>
+  <h3>تغییر اعتبار</h3>
+  <div id="cSeg"><button class="A seg on" data-v="up" style="left:226px;top:91px;width:160px;height:46px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>افزایش اعتبار</button><button class="A seg" data-v="down" style="left:50px;top:91px;width:160px;height:46px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>کاهش اعتبار</button></div>
+  <label class="A flab" style="right:49px;top:175px">میزان مبلغ</label>
+  <input class="inp" id="cAmt" inputmode="numeric" placeholder="مبلغ (تومان)" style="left:49px;top:212px;width:336px;height:42px">
+  <label class="A flab" style="right:49px;top:274px">توضیح علت تغییر</label>
+  <textarea class="inp" id="cWhy" placeholder="بنویسید ..." style="left:49px;top:311px;width:336px;height:83px"></textarea>
+  <button class="pbtn sc" data-x style="left:50px;top:451px;width:160px">انصراف</button>
+  <button class="pbtn pr" id="cOk" style="left:226px;top:451px;width:160px" disabled>تغییر اعتبار</button>
+</div></div>
+<div class="ov" id="m-confirm"><div class="scrim" data-x></div><div class="pop" style="height:327px">
+  <button class="x" data-x aria-label="بستن"><img src="img/ui/close24-b.svg" width="24" height="24" alt=""></button>
+  <img class="il" src="img/fig/illus-question.png" alt="" style="left:168px;filter:hue-rotate(-38deg)">
+  <p class="q">برای تغییر اعتبار مطمئن هستید؟</p>
+  <button class="pbtn sc" data-x style="left:49px;top:247px;width:160px">انصراف</button>
+  <button class="pbtn pr" id="qOk" style="left:225px;top:247px;width:160px">تایید</button>
+</div></div>
+<div class="ov" id="m-done"><div class="scrim" data-x></div><div class="pop" style="height:327px">
+  <button class="x" data-x aria-label="بستن"><img src="img/ui/close24-b.svg" width="24" height="24" alt=""></button>
+  <img class="il" src="img/fig/illus-success.png" alt="">
+  <p class="q">تغییر اعتبار شما با موفقیت انجام شد</p>
+  <button class="pbtn pr" data-x style="left:48px;top:247px;width:337px">متوجه شدم</button>
+</div></div>
+<div class="ov" id="m-msg"><div class="scrim" data-x></div><div class="pop" style="height:353px">
+  <button class="x" data-x aria-label="بستن"><img src="img/ui/close24.svg" width="24" height="24" alt=""></button>
+  <h3>پیام به مشتری</h3>
+  <p class="A" style="right:49px;top:115px;font-size:14px;font-weight:500;color:var(--s7)">لطفاً پیام مورد نظر را در کادر زیر بنویسید.</p>
+  <label class="A mbox"><input id="mTxt" placeholder="پیام خود را بنویسید"><span class="lg"><button class="na" type="button" aria-label="پیوست"><img src="img/ui/attach-circle24.svg" width="24" height="24" alt=""></button><button class="na" type="button" aria-label="ایموجی"><img src="img/ui/happyemoji24.svg" width="24" height="24" alt=""></button></span></label>
+  <button class="pbtn sc" data-x style="left:49px;top:273px;width:100px;font-weight:400">انصراف</button>
+  <button class="pbtn pr" id="mOk" style="left:165px;top:273px;width:220px" disabled>ارسال</button>
+</div></div>
+<div class="ov" id="m-call"><div class="scrim" data-x></div><div class="pop" style="height:353px">
+  <button class="x" data-x aria-label="بستن"><img src="img/ui/close24-b.svg" width="24" height="24" alt=""></button>
+  <h3>تماس با مشتری</h3>
+  <p class="A" style="left:59px;top:114px;width:315px;text-align:center;font-size:14px;font-weight:500;color:var(--s6)">جهت برقراری ارتباط با مشتری، لطفاً با شماره‌ی زیر تماس<br>حاصل فرمایید.</p>
+  <div class="A phn">0912 345 6789</div>
+  <button class="pbtn pr" data-x style="left:49px;top:273px;width:336px">متوجه شدم</button>
+</div></div>
+
+<div class="toast" id="toast" role="status"></div>
+</div></div>
+
+<button class="menu-fab" id="fab">Screens ▾</button>
+<div class="sheet" id="sheet"><div class="in"></div></div>
+
+<script>
+/* ================= helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const toEn = s => s.replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+const money = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const I = (n, w, h = w, st = "") => `<img src="img/ui/${n}.svg" width="${w}" height="${h}" alt=""${st ? ` style="${st}"` : ""}>`;
+const TICK = '<img src="img/ui/tick.svg" alt="">';
+const DTK = `<span class="dtk">${I("tick12-read", 9.7, 7, "left:0")}${I("tick12-read", 9.7, 7, "left:6px")}</span>`;
+const NA = "در این نسخه در دسترس نیست";
+const stage = $("#stage");
+
+let tT;
+function toast(m = NA) {
+  const t = $("#toast");
+  t.innerHTML = (m === NA ? '<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="none" stroke="#F5A524" stroke-width="1.4"/><path d="M8 4.5v4.5" stroke="#F5A524" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.4" r=".9" fill="#F5A524"/></svg>' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#59CF81" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>') + m;
+  t.classList.add("show"); clearTimeout(tT); tT = setTimeout(() => t.classList.remove("show"), 2300);
+}
+
+/* ================= scaling: the 1440×1076 frame fits the space next to the panel ================= */
+let panW = 0;
+function fit() {
+  const mob = innerWidth <= 900, dev = $("#dev");
+  const aw = innerWidth - 40 - 270 - 48, ah = innerHeight - 140; // desktop: 70px air above and below the frame
+  // tablets: the whole frame fits at ≥50% → show it all, no panning
+  // phones: fit the screen height (at most 75%) so the text stays readable; wider than the screen → pan sideways
+  const whole = Math.min(innerWidth / 1440, innerHeight / 1076);
+  const k = mob ? (whole >= .5 ? whole : Math.min(innerHeight / 1076, .75)) : Math.min(aw / 1440, ah / 1076);
+  dev.style.width = 1440 * k + "px"; dev.style.height = 1076 * k + "px";
+  dev.style.marginTop = mob ? Math.max(0, (innerHeight - 1076 * k) / 2) + "px" : "";
+  stage.style.transform = `scale(${k})`;
+  const pans = mob && 1440 * k > innerWidth + 1;
+  $("#panHint").hidden = !pans;
+  if (pans && panW !== innerWidth) { panW = innerWidth; document.body.scrollLeft = document.body.scrollWidth; } // RTL app: start at the right edge
+}
+addEventListener("resize", fit); fit();
+setTimeout(() => $("#panHint").classList.add("off"), 3500);
+
+/* ================= dropdowns ================= */
+function initDD(dd) {
+  const opts = dd.dataset.opts.split("|"), ar = dd.dataset.arrow || "arrow-down", s = ar === "arrow-down14" ? 14 : 16;
+  dd.innerHTML = `<button type="button" class="dv" aria-haspopup="listbox" aria-expanded="false"><span class="ph">${dd.dataset.ph}</span>${I(ar, s)}</button><div class="menu" role="listbox">${opts.map(o => `<button type="button" role="option" data-v="${o}">${o}</button>`).join("")}</div>`;
+  dd.value = "";
+  const btn = dd.firstElementChild;
+  btn.onclick = e => { e.stopPropagation(); const o = !dd.classList.contains("open"); closeDDs(); if (o) { dd.classList.add("open"); btn.setAttribute("aria-expanded", "true"); } };
+  $(".menu", dd).onclick = e => {
+    const b = e.target.closest("button"); if (!b) return; e.stopPropagation(); closeDDs();
+    if (dd.onpick) return dd.onpick(b.dataset.v);
+    if (dd.dataset.na) return toast();
+    setDD(dd, b.dataset.v);
+  };
+}
+function setDD(dd, v) {
+  dd.value = v;
+  $(".dv>span", dd).outerHTML = v ? `<span>${v}</span>` : `<span class="ph">${dd.dataset.ph}</span>`;
+  $$(".menu button", dd).forEach(b => b.setAttribute("aria-selected", String(b.dataset.v === v)));
+}
+/* clear (x) button for every search box */
+const SX = '<button type="button" class="sx" aria-label="پاک کردن متن"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7F7F81" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+document.addEventListener("input", e => { const l = e.target.closest(".srch"); if (!l) return; if (!$(".sx", l)) l.insertAdjacentHTML("beforeend", SX); l.classList.toggle("has", !!e.target.value); });
+document.addEventListener("click", e => { const x = e.target.closest(".srch .sx"); if (!x) return; e.preventDefault(); const l = x.closest(".srch"), i = $("input", l); i.value = ""; l.classList.remove("has"); i.dispatchEvent(new Event("input", { bubbles: true })); i.focus(); });
+const closeDDs = () => { $$(".dd.open").forEach(d => { d.classList.remove("open"); d.firstElementChild.setAttribute("aria-expanded", "false"); }); $$(".rng.open").forEach(r => r.classList.remove("open")); };
+$$("[data-dd]").forEach(initDD);
+document.addEventListener("click", e => {
+  if (!e.target.closest(".dd,.rng")) closeDDs();
+  if (!e.target.closest("#nd,#bell")) $("#nd").classList.remove("on");
+});
+
+/* ================= routing ================= */
+const ROUTES = { login: "auth", otp: "auth", signup: "auth", customers: "panel", customer: "panel", wallet: "panel", chat: "panel" };
+let cur = "";
+function go(r) {
+  if (!ROUTES[r]) r = "login";
+  const view = ROUTES[r];
+  $$(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + view));
+  if (view === "auth") { $("#fLogin").hidden = r !== "login"; $("#fOtp").hidden = r !== "otp"; $("#fSign").hidden = r !== "signup"; }
+  else { $$(".pg").forEach(p => p.classList.toggle("on", p.id === "p-" + r)); renderNav(r); renderCrumb(r); }
+  closeModal(); $("#nd").classList.remove("on"); closeDDs(); filter(false);
+  cur = r; history.replaceState(null, "", "#" + r);
+  $$("[data-s]").forEach(x => x.classList.toggle("on", x.dataset.r === r));
+  (ENTER[r] || (() => {}))();
+}
+const ENTER = {};
+document.addEventListener("click", e => {
+  if (e.target.closest(".na")) { e.preventDefault(); return toast(); }
+  const g = e.target.closest("[data-go]"); if (g) return go(g.dataset.go);
+  if (e.target.closest("[data-x]")) closeModal();
+});
+
+/* ================= sidebar (Figma 752:28719 / collapsed 855:10071) ================= */
+const NAV = [
+  ["side-home", "داشبورد"], ["side-edit", "شخصی سازی", 0, 1], ["users", "مدیریت مشتریان", "customers"], ["side-team", "مدیریت همکاران"],
+  ["side-shop", "محصولات"], ["side-category", "خدمات"], ["msgs", "پیام ها", "chat"], ["side-notification", "اعلان‌ ها"], ["side-user", "حساب کاربری"],
+];
+function navIcon(n, on) {
+  if (n === "users") return on ? I("side-users-bold", 20) : I("side-user2", 20);
+  if (n === "msgs") return on ? I("side-messages-bold", 24) : I("side-messages", 20);
+  if (n === "side-team") return I(n, 24.15, 20.76);
+  if (n === "side-user") return I(n, 14.63, 17.78);
+  return I(n, 20);
+}
+function renderNav(r) {
+  const act = r === "chat" ? "chat" : "customers";
+  let h = "";
+  NAV.forEach(([ic, t, to, chev], i) => {
+    const y = 228 + 59 * i, on = to === act;
+    h += `<a class="A it ${on ? "on" : ""} ${to ? "" : "na"}" style="top:${y}px" ${to && !on ? `data-go="${to}"` : ""}><span class="ic">${navIcon(ic, on)}</span><span class="lb">${t}</span></a>`;
+    if (chev) h += `<img class="A chev" src="img/ui/side-arrow-left16.svg" width="16" height="16" alt="" style="top:${y + 4.5}px">`;
+    if (on) $("#act").style.top = y - 15 + "px";
+  });
+  $("#nav").innerHTML = h;
+}
+function renderCrumb(r) {
+  const C = { customers: [["مدیریت مشتریان"]], customer: [["مدیریت مشتریان", "customers"], ["اطلاعات مشتری"]], wallet: [["مدیریت مشتریان", "customers"], ["اطلاعات مشتری", "customer"], ["مدیریت کیف‌پول"]], chat: [["پیام‌ها"]] }[r];
+  $("#crumb").innerHTML = C.map(([t, to], i) => (i ? I("crumb-arrow16", 16) : "") + (to ? `<a data-go="${to}">${t}</a>` : `<span>${t}</span>`)).join("");
+}
+const setMini = on => stage.classList.toggle("mini", on);
+$("#tog").onclick = () => setMini(!stage.classList.contains("mini"));
+$("#logout").onclick = () => { $("#phone").value = ""; phoneUI(); setMini(false); go("login"); };
+
+/* ================= notifications (785:15677) ================= */
+const NOTES = [["صورت حساب پرداخت", "o"], ["درخواست فعالسازی", "r"], ["پیام جدید از طرف مشتری", "m"], ["پیام جدید از طرف مشتری", "m"]];
+function renderNotes(k = "") {
+  $("#nlist").innerHTML = NOTES.filter(n => !k || n[1] === k).map(([t]) => `<div class="ni"><span class="nic">${I("bell-bold22", 22)}</span><b>${t}</b><small>20 ساعت پیش</small><a class="na">مشاهده جزئیات</a></div>`).join("") || '<p class="empty">اعلانی وجود ندارد.</p>';
+  const b = $("#ntabs button.on"), nd = $("#nd");
+  if (nd.offsetParent) { const bl = b.offsetLeft + $("#ntabs").offsetLeft; $("#nact").style.left = bl - 6 + "px"; $("#nact").style.width = b.offsetWidth + 12 + "px"; }
+}
+function openNotes() { $("#nd").classList.add("on"); renderNotes($("#ntabs button.on").dataset.k); }
+$("#bell").onclick = e => { e.stopPropagation(); $("#nd").classList.contains("on") ? $("#nd").classList.remove("on") : openNotes(); };
+$("#ntabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; $$("#ntabs button").forEach(x => x.classList.toggle("on", x === b)); renderNotes(b.dataset.k); };
+$("#nact").style.cssText = "left:297px;width:49px";
+renderNotes();
+
+/* ================= popups ================= */
+function openModal(id) { closeModal(); $("#m-" + id).classList.add("on"); const f = $("#m-" + id + " input,#m-" + id + " textarea"); if (f) setTimeout(() => f.focus(), 250); }
+function closeModal() { $$(".ov.on").forEach(o => o.classList.remove("on")); }
+addEventListener("keydown", e => { if (e.key === "Escape") { closeModal(); closeDDs(); $("#nd").classList.remove("on"); filter(false); } });
+
+/* pager (750:110281) — one designed page */
+$$("[data-pager]").forEach(p => p.innerHTML = `<button class="na pa" style="left:0" aria-label="صفحه بعد"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#084D90" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4 5.5 8l4 4"/></svg></button><button class="pn na" style="left:38px">20</button><span class="dots" style="left:76px">...</span>` +
+  [4, 3, 2, 1].map((n, i) => `<button class="pn ${n === 1 ? "on" : "na"}" style="left:${106 + i * 38}px">${n}</button>`).join("") + `<button class="pa off" style="left:258px" aria-label="صفحه قبل" disabled><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#9D9D9F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4l4 4-4 4"/></svg></button>`);
+
+/* ================= AUTH ================= */
+let phoneNo = "", isNew = false;
+const phone = $("#phone");
+function bindField(inp, f) {
+  inp.addEventListener("focus", () => $(f).classList.add("focus"));
+  inp.addEventListener("blur", () => $(f).classList.remove("focus"));
+  inp.addEventListener("input", () => { $(f).classList.toggle("filled", !!inp.value); $(f).classList.remove("err"); });
+}
+bindField(phone, "#phoneF");
+const phoneUI = () => $("#phoneF").classList.toggle("filled", !!phone.value);
+phone.addEventListener("input", () => { phone.value = toEn(phone.value).replace(/\D/g, "").slice(0, 11); phoneUI(); });
+phone.addEventListener("keydown", e => { if (e.key === "Enter") $("#toOtp").click(); });
+$("#toOtp").onclick = () => {
+  if (!/^09\d{9}$/.test(phone.value)) { const f = $("#phoneF"); f.classList.add("err"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); phone.focus(); return toast("شماره موبایل معتبر نیست."); }
+  phoneNo = phone.value; isNew = phoneNo !== "09123456789"; go("otp");
+};
+const otpBox = $("#otp"), otpIn = $("input", otpBox), cells = $$("i", otpBox);
+let tries = 0, left = 80, tick, locked = false;
+const otpRender = () => {
+  const v = otpIn.value;
+  cells.forEach((c, i) => { c.textContent = v[i] || ""; c.classList.toggle("f", !!v[i]); c.classList.toggle("cur", document.activeElement === otpIn && !locked && i === Math.min(v.length, 4) && !otpBox.classList.contains("e")); });
+  $("#otpOk").classList.toggle("off", locked);
+};
+function otpState(k) {
+  const T = $("#otpT"), M = $("#otpM");
+  otpBox.classList.remove("e", "lock"); locked = false; T.className = ""; M.className = "lead"; M.hidden = false;
+  if (k === "err") {
+    otpBox.classList.add("e"); T.textContent = "کد وارد شده نامعتبر است!"; T.className = "err c"; M.hidden = true;
+    otpBox.classList.remove("shake"); void otpBox.offsetWidth; otpBox.classList.add("shake");
+  } else if (k === "lock") {
+    otpBox.classList.add("lock"); locked = true; otpIn.value = ""; otpIn.blur();
+    T.textContent = "تعداد کد وارد شده بیش از حد مجاز است!"; T.className = "c"; M.textContent = "لطفا چند دقیقه دیگر امتحان کنید."; M.className = "lead c";
+    clearInterval(tick); $("#timer").innerHTML = "<button disabled>ارسال مجدد کد</button>";
+  } else { T.textContent = "کد تایید را وارد کنید"; M.innerHTML = `کد تایید<br>به شماره موبایل ${phoneNo || "09123456789"} پیامک شد.`; }
+  otpRender();
+}
+function runTimer() {
+  clearInterval(tick); left = 80;
+  const draw = () => $("#timer").innerHTML = left > 0 ? `<span>مانده تا دریافت مجدد کد</span><b>${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}</b>` : "<button data-resend>ارسال مجدد کد</button>";
+  draw(); tick = setInterval(() => { if (cur !== "otp") return clearInterval(tick); left--; draw(); if (left <= 0) clearInterval(tick); }, 1000);
+}
+ENTER.otp = () => { tries = 0; otpIn.value = ""; otpState(); runTimer(); setTimeout(() => otpIn.focus(), 80); };
+otpBox.addEventListener("mousedown", e => { e.preventDefault(); if (!locked) otpIn.focus(); });
+otpIn.addEventListener("input", () => { otpIn.value = toEn(otpIn.value).replace(/\D/g, "").slice(0, 5); if (otpBox.classList.contains("e")) otpState(); otpRender(); });
+otpIn.addEventListener("focus", otpRender); otpIn.addEventListener("blur", otpRender);
+otpIn.addEventListener("keydown", e => { if (e.key === "Enter") $("#otpOk").click(); });
+$("#timer").onclick = e => { if (e.target.closest("[data-resend]")) { toast("کد جدید ارسال شد"); tries = 0; otpIn.value = ""; otpState(); runTimer(); otpIn.focus(); } };
+$("#otpOk").onclick = () => {
+  if (locked) return;
+  if (otpIn.value.length < 5) { otpBox.classList.remove("shake"); void otpBox.offsetWidth; otpBox.classList.add("shake"); return otpIn.focus(); }
+  if (otpIn.value === "12345") { clearInterval(tick); return go(isNew ? "signup" : "customers"); }
+  tries++; otpState(tries >= 3 ? "lock" : "err");
+};
+const sName = $("#sName"), sMail = $("#sMail");
+bindField(sName, "#nameF"); bindField(sMail, "#mailF");
+$("#signOk").onclick = () => {
+  if (!sName.value.trim()) { $("#nameF").classList.add("err"); sName.focus(); return toast("نام و نام‌خانوادگی الزامی است."); }
+  if (sMail.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sMail.value)) { $("#mailF").classList.add("err"); sMail.focus(); return toast("ایمیل معتبر نیست."); }
+  toast("ثبت نام با موفقیت انجام شد"); go("customers");
+};
+ENTER.login = () => {};
+ENTER.signup = () => setTimeout(() => sName.focus(), 80);
+
+/* ================= CUSTOMERS (747:17386) ================= */
+const PH = ["0912 418 2075", "0935 662 1048", "0901 274 5583", "0919 830 4612", "0938 157 2290", "0912 903 6741", "0921 546 3308", "0917 289 0154", "0930 761 4425", "0914 382 7716", "0936 105 9832", "0912 776 3054", "0939 248 6117", "0902 615 8840", "0918 054 2293"];
+const DAYS = [0, 5, 1, 12, 8, 21, 3, 30, 45, 9, 60, 2, 17, 75, 6];
+const CUST = [
+  ["امیرحسین باقری", "معمولی", 1], ["علی طاهری", "وی‌آی‌پی", 0, 1], ["مهدی بابایی", "جدید", 1], ["محمدجواد کریمی", "سی‌آی‌پی", 0], ["امیرحسین باقری", "معمولی", 1],
+  ["علی طاهری", "وی‌آی‌پی", 0, 1], ["مهدی بابایی", "جدید", 1], ["محمدجواد کریمی", "سی‌آی‌پی", 0], ["امیرحسین باقری", "معمولی", 1], ["سارا محمدی", "وی‌آی‌پی", 1], ["نرگس رحیمی", "جدید", 0],
+  ["رضا قاسمی", "معمولی", 1], ["زهرا احمدی", "سی‌آی‌پی", 1], ["حسین نوری", "معمولی", 0, 1], ["مریم صادقی", "جدید", 1],
+].map(([name, level, active, red], i) => ({ id: i, name, level, active: !!active, red: !!red, phone: PH[i], days: DAYS[i], sel: false }));
+let sortK = "", sortD = 1, fLvl = "", fSt = "", fDay = "", curCust = CUST[2];
+const SORT = '<svg class="srt" width="16" height="16" viewBox="0 0 16 16" fill="#7F7F81"><path class="su" d="M7.32 4.13 4.85 1.65a.5.5 0 0 0-.71 0L1.65 4.13a.5.5 0 0 0 .7.7L3.99 3.2V14a.5.5 0 0 0 1 0V3.2l1.62 1.63a.5.5 0 0 0 .71 0 .5.5 0 0 0 0-.7Z"/><path class="sd" d="M14.35 11.17a.5.5 0 0 0-.7 0l-1.64 1.63V2a.5.5 0 0 0-1 0v10.8l-1.62-1.63a.5.5 0 0 0-.71.7l2.47 2.48a.5.5 0 0 0 .71 0l2.48-2.48a.5.5 0 0 0 0-.7Z"/></svg>';
+// level colours from Figma 747:17385 (purple → case-study blue)
+const LVL_C = { "معمولی": "var(--p)", "وی‌آی‌پی": "#D92D20", "جدید": "#278E49", "سی‌آی‌پی": "#FC7A17" };
+const LDOT = '<svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="6" fill="currentColor" fill-opacity=".2"/><circle cx="6" cy="6" r="5" fill="currentColor" fill-opacity=".5"/><circle cx="6" cy="6" r="4" fill="currentColor"/></svg>';
+const sl = (k, t, st, c = "") => `<span class="A sl ${c} ${sortK === k ? "on" + (sortD < 0 ? " desc" : "") : ""}" data-sort="${k}" style="${st}">${t}${SORT}</span>`;
+const TIPS = [["view", "مشاهده", "eye16"], ["edit", "ویرایش", "edit16"], ["notify", "ارسال اعلان", "bell16"], ["credit", "تغییر اعتبار", "wallet16"], ["del", "حذف", "trash16"]];
+function renderCustomers() {
+  const q = toEn($("#cq").value.trim()), qd = q.replace(/\D/g, "");
+  let rows = CUST.filter(c => (!q || c.name.includes(q) || qd && c.phone.replace(/\s/g, "").includes(qd)) && dayOK(c) && (!fLvl || fLvl === "همه" || c.level === fLvl) && (!fSt || fSt === "همه" || (fSt === "فعال") === c.active));
+  if (sortK) rows = [...rows].sort((a, b) => (sortK === "days" ? a.days - b.days : String(a[sortK]).localeCompare(String(b[sortK]), "fa")) * sortD);
+  const all = rows.length && rows.every(r => r.sel);
+  $("#cth").innerHTML = `<span class="A cb ${all ? "on" : ""}" data-all style="right:12.5px">${TICK}</span>` +
+    sl("name", "نام و نام‌خانوادگی", "right:34px") + sl("level", "سطح مشتری", "right:21.6%;width:14.35%;padding-right:16px") + sl("phone", "شماره موبایل", "right:36%;width:14.35%;padding-right:16px") +
+    sl("days", "آخرین خرید", "right:50.35%;width:14.35%;padding-right:16px") + '<span class="A c" style="right:64.7%;left:0">عملیات</span>';
+  { const n = CUST.filter(c => c.sel).length, ob = $$('[data-dd="ops"] .menu button'); ob[1].textContent = n ? "ارسال اعلان به انتخاب‌شده‌ها" : "ارسال اعلان"; ob[2].textContent = n ? "حذف انتخاب‌شده‌ها" : "حذف"; ob[1].disabled = ob[2].disabled = !n; }
+  $("#ccount").innerHTML = anyF() || q ? `<b>${rows.length}</b> مشتری از <b>${CUST.length}</b> مشتری پیدا شد` : `نمایش <b>۱ تا ${CUST.length}</b> از <b>۲۸۷</b> مشتری`;
+  $("#ctbl").innerHTML = rows.map(c => `<div class="row" data-id="${c.id}"><i class="A st ${c.active ? "ok" : ""}"></i>
+    <span class="A cb ${c.sel ? "on" : ""}" data-sel style="right:12.5px">${TICK}</span>
+    <span class="A nmb" style="right:43px"><img class="av ${c.red ? "r" : ""}" src="img/avatar.png" alt="">${c.name}</span>
+    <i class="A dv" style="right:21.6%"></i><i class="A dv" style="right:36%"></i><i class="A dv" style="right:50.35%"></i><i class="A dv" style="right:64.7%"></i>
+    <span class="A lvl" style="right:21.6%;width:14.35%;padding-right:16px;color:${LVL_C[c.level] || "var(--p)"}">${c.level}</span>
+    <span class="A" style="right:36%;width:14.35%;padding-right:16px"><bdi dir="ltr">${c.phone}</bdi></span>
+    <span class="A" style="right:50.35%;width:14.35%;padding-right:16px">${c.days === 0 ? "امروز" : c.days === 1 ? "دیروز" : c.days + " روز پیش"}</span>
+    <span class="A ops" style="right:64.7%;left:0;justify-content:center">${TIPS.map(([a, t, ic]) => `<button class="ib ${a === "del" ? "del" : ""}" data-a="${a}" aria-label="${t}">${I(ic, 16)}<span class="tip">${t}</span></button>`).join("")}</span></div>`).join("") || '<p class="empty">مشتری‌ای با این مشخصات پیدا نشد.</p>';
+}
+$("#cq").addEventListener("input", renderCustomers);
+$("#cth").addEventListener("click", e => {
+  const s = e.target.closest("[data-sort]"); if (s) { const k = s.dataset.sort; if (sortK !== k) { sortK = k; sortD = 1; } else if (sortD === 1) sortD = -1; else { sortK = ""; sortD = 1; } return renderCustomers(); }
+  if (e.target.closest("[data-all]")) { const on = !e.target.closest("[data-all]").classList.contains("on"); CUST.forEach(c => c.sel = on); renderCustomers(); }
+});
+$("#ctbl").addEventListener("click", e => {
+  const row = e.target.closest(".row[data-id]"); if (!row) return;
+  const c = CUST.find(x => x.id === +row.dataset.id);
+  if (e.target.closest("[data-sel]")) { c.sel = !c.sel; return renderCustomers(); }
+  const a = e.target.closest("[data-a]")?.dataset.a;
+  curCust = c;
+  if (!a) { if (e.target.closest(".ops")) return; if (selMC) { c.sel = !c.sel; return renderCustomers(); } return go("customer"); }
+  if (a === "view") go("customer");
+  else if (a === "edit") openEdit();
+  else if (a === "credit") openCredit();
+  else if (a === "del") { bulkDel = false; $("#delQ").textContent = "آیا از حذف این مشتری اطمینان دارید؟"; openModal("del"); }
+  else toast();
+});
+let selMC = false, bulkDel = false;
+function setSelC(on) { selMC = on; if (!on) CUST.forEach(c => c.sel = false); $("#p-customers").classList.toggle("selm", on); $('[data-dd="ops"] .menu button').textContent = on ? "لغو انتخاب" : "انتخاب مشتری‌ها"; renderCustomers(); }
+$('[data-dd="ops"]').onpick = v => {
+  if (v === "انتخاب مشتری‌ها") return setSelC(!selMC);
+  const n = CUST.filter(c => c.sel).length;
+  if (!selMC || !n) { setSelC(true); return toast("اول مشتری‌ها را انتخاب کنید."); }
+  if (v.startsWith("حذف")) { bulkDel = true; $("#delQ").textContent = n > 1 ? "آیا از حذف " + n + " مشتری اطمینان دارید؟" : "آیا از حذف این مشتری اطمینان دارید؟"; return openModal("del"); }
+  toast("اعلان برای " + n + " مشتری ارسال شد"); setSelC(false);
+};
+function editState() { $("#eOk").disabled = !$("#eNick").value.trim() && $('[data-dd="elvl"]').value === curCust.level; }
+$("#eNick").addEventListener("input", editState);
+$('[data-dd="elvl"]').onpick = v => { setDD($('[data-dd="elvl"]'), v); editState(); };
+function openEdit() { $("#eNick").value = ""; setDD($('[data-dd="elvl"]'), curCust.level); editState(); openModal("edit"); }
+$("#eOk").onclick = () => { const v = $('[data-dd="elvl"]').value; if (v) curCust.level = v; closeModal(); renderCustomers(); toast("اطلاعات مشتری ویرایش شد"); };
+$("#dOk").onclick = () => {
+  if (bulkDel) { bulkDel = false; closeModal(); const ids = CUST.filter(c => c.sel).map(c => c.id); ids.forEach(id => $(`#ctbl .row[data-id="${id}"]`)?.classList.add("gone")); setTimeout(() => { for (let i = CUST.length - 1; i >= 0; i--) if (CUST[i].sel) CUST.splice(i, 1); setSelC(false); toast(ids.length + " مشتری حذف شد"); }, 320); return; }
+  closeModal(); const row = $(`#ctbl .row[data-id="${curCust.id}"]`);
+  const kill = () => { CUST.splice(CUST.indexOf(curCust), 1); renderCustomers(); toast("مشتری حذف شد"); };
+  if (row && cur === "customers") { row.classList.add("gone"); setTimeout(kill, 320); } else { kill(); go("customers"); }
+};
+function filter(on) { if (on) syncF(); $("#p-customers").classList.toggle("fopen", on); $("#fpan").classList.toggle("on", on); $("#fbtn").classList.toggle("on", on); }
+$("#fbtn").onclick = e => { e.stopPropagation(); filter(!$("#fpan").classList.contains("on")); };
+document.addEventListener("click", e => { if (!e.target.closest("#cal,.dfl")) closeCal(); if ($("#fpan").classList.contains("on") && !e.target.closest("#fpan,#fbtn")) filter(false); });
+const FDD = { lvl: "lvl", st: "st", day: "day" };
+/* Jalali helpers: the prototype's "today" is 1403/12/06 */
+const JM = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
+const leapJ = y => [1, 5, 9, 13, 17, 22, 26, 30].includes(y % 33);
+const mLen = (y, m) => m <= 6 ? 31 : m <= 11 ? 30 : leapJ(y) ? 30 : 29;
+const jNum = (y, m, d) => { let n = d; for (let yy = 1390; yy < y; yy++) n += leapJ(yy) ? 366 : 365; for (let mm = 1; mm < m; mm++) n += mLen(y, mm); return n; };
+const jOf = n => { let y = 1390; while (n > (leapJ(y) ? 366 : 365)) { n -= leapJ(y) ? 366 : 365; y++; } let m = 1; while (n > mLen(y, m)) { n -= mLen(y, m); m++; } return [y, m, n]; };
+const TODAY = jNum(1403, 12, 6);
+const jTxt = n => jOf(n).map((v, i) => i ? String(v).padStart(2, "0") : v).join("/");
+const DAYF = { "امروز": 0, "۷ روز اخیر": 7, "۳۰ روز اخیر": 30, "۹۰ روز اخیر": 90 };
+function dayOK(c) {
+  if (!fDay) return true;
+  if (fDay.startsWith("r:")) { const [a, b] = fDay.slice(2).split("-").map(Number), n = TODAY - c.days; return n >= a && n <= b; }
+  return c.days <= DAYF[fDay];
+}
+let custA = 0, custB = 0, calFor = "a", calY = 1403, calM = 12;
+function showCust(on) { $("#fpan").classList.toggle("cust", on); if (!on) { custA = custB = 0; closeCal(); } paintDF(); }
+function paintDF() { [["#dFrom", custA, "از تاریخ"], ["#dTo", custB, "تا تاریخ"]].forEach(([id, n, ph]) => { $(id + " span").textContent = n ? jTxt(n) : ph; $(id).classList.toggle("v", !!n); }); }
+function setDay(v) { const d = $('[data-dd="day"]'), r = v && v.startsWith("r:"); setDD(d, r ? "بازه‌ی دلخواه" : v); if (r) { [custA, custB] = v.slice(2).split("-").map(Number); showCust(true); } else showCust(false); }
+const dayPend = () => { const v = $('[data-dd="day"]').value; return v === "بازه‌ی دلخواه" ? (custA && custB ? "r:" + custA + "-" + custB : "r:?") : nv(v); };
+function closeCal() { $("#cal").classList.remove("on"); $$(".dfl").forEach(x => x.classList.remove("on")); }
+function renderCal() {
+  const first = jNum(calY, calM, 1), wd = (first - TODAY + 2 + 7000) % 7, len = mLen(calY, calM);
+  const lo = calFor === "b" && custA ? custA : 0, hi = calFor === "a" && custB ? custB : TODAY;
+  let g = ["ش", "ی", "د", "س", "چ", "پ", "ج"].map(x => "<i>" + x + "</i>").join("") + "<span></span>".repeat(wd);
+  for (let d = 1; d <= len; d++) {
+    const n = first + d - 1, cls = [n === custA ? "a" : "", n === custB ? "b" : "", custA && custB && n > custA && n < custB ? "in" : "", n === TODAY ? "td" : ""].join(" ");
+    g += '<button type="button" data-n="' + n + '" class="' + cls + '" ' + (n > hi || n < lo ? "disabled" : "") + ">" + d + "</button>";
+  }
+  const nextOff = first + len > TODAY;
+  const arr = p => '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#535354" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="' + p + '"/></svg>';
+  $("#cal").innerHTML = '<div class="ch"><button type="button" data-mv="-1" aria-label="ماه قبل">' + arr("M6.5 4l4 4-4 4") + "</button><b>" + JM[calM - 1] + " " + calY + '</b><button type="button" data-mv="1" aria-label="ماه بعد" ' + (nextOff ? "disabled" : "") + ">" + arr("M9.5 4 5.5 8l4 4") + '</button></div><p class="hint">' + (calFor === "a" ? "تاریخ شروع" : "تاریخ پایان") + '</p><div class="gd">' + g + "</div>";
+}
+$$(".dfl").forEach(btn => btn.onclick = e => {
+  e.stopPropagation(); closeDDs();
+  const f = btn.dataset.f, open = $("#cal").classList.contains("on") && calFor === f;
+  closeCal(); if (open) return;
+  calFor = f; [calY, calM] = jOf((f === "a" ? custA : custB) || custA || custB || TODAY);
+  $("#cal").style.right = btn.style.right; renderCal(); $("#cal").classList.add("on"); btn.classList.add("on");
+});
+$("#cal").addEventListener("click", e => {
+  e.stopPropagation();
+  const mv = e.target.closest("[data-mv]"); if (mv && !mv.disabled) { calM += +mv.dataset.mv; if (calM < 1) { calM = 12; calY--; } if (calM > 12) { calM = 1; calY++; } return renderCal(); }
+  const b = e.target.closest("[data-n]"); if (!b || b.disabled) return;
+  if (calFor === "a") custA = +b.dataset.n; else custB = +b.dataset.n;
+  renderCal(); setTimeout(() => { const f = calFor; closeCal(); paintDF(); fState(); if (f === "a" && !custB) $("#dTo").click(); }, 150);
+});
+const nv = v => v === "همه" ? "" : v || "";
+const applied = () => ({ lvl: fLvl, st: fSt, day: fDay });
+const pendingF = () => ({ lvl: nv($('[data-dd="lvl"]').value), st: nv($('[data-dd="st"]').value), day: dayPend() });
+const anyF = () => !!(fLvl || fSt || fDay);
+function fState() {
+  const a = applied(), p = pendingF();
+  $("#fApply").disabled = p.day === "r:?" || Object.keys(a).every(k => a[k] === p[k]);
+  $("#fCancel").textContent = anyF() ? "حذف فیلترها" : "انصراف";
+}
+function syncF() { const a = applied(); setDD($('[data-dd="lvl"]'), a.lvl); setDD($('[data-dd="st"]'), a.st); setDay(a.day); closeCal(); fState(); }
+Object.keys(FDD).forEach(k => { const d = $(`[data-dd="${k}"]`); d.onpick = v => { if (k === "day") { if (v === "بازه‌ی دلخواه") { setDD(d, v); showCust(true); fState(); return $("#dFrom").click(); } setDay(nv(v)); } else setDD(d, v); fState(); }; });
+function applyF(p, msg) { fLvl = p.lvl; fSt = p.st; fDay = p.day; $("#fbtn").classList.toggle("act", anyF()); renderCustomers(); filter(false); toast(msg); }
+$("#fApply").onclick = () => applyF(pendingF(), "فیلتر اعمال شد");
+$("#fCancel").onclick = () => { if (anyF()) { applyF({ lvl: "", st: "", day: "" }, "فیلترها حذف شدند"); syncF(); } else { syncF(); filter(false); } };
+ENTER.customers = renderCustomers;
+
+/* ================= USER BOX (750:109321 / 747:21923) ================= */
+const MONTHS = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
+// monthly activity, Farvardin…Esfand 1403. Some months have no activity at all.
+const ACT = { orders: [[1, 0], [0, 0], [1, 1], [1, 0], [0, 0], [0, 0], [1, 0], [0, 0], [1, 1], [0, 0], [1, 0], [2, 0]], amount: [1.2, 0, 3.5, 0.8, 0, 0, 2.1, 0, 4.6, 0, 1.5, 6.3] };
+const RANGES = { "1 سال اخیر": 12, "6 ماه اخیر": 6, "3 ماه اخیر": 3 };
+let chMetric = "amount", chRange = "1 سال اخیر";
+const faN = n => String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]).replace(".", "٫");
+function niceStep(max, ticks) { const raw = max / ticks, p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
+function drawChart(plot, sum, metric, range, big) {
+  const n = RANGES[range], from = 12 - n, idx = Array.from({ length: n }, (_, k) => from + k);
+  const val = i => metric === "orders" ? ACT.orders[i][0] + ACT.orders[i][1] : ACT.amount[i];
+  const vals = idx.map(val), max = Math.max(...vals, 1);
+  const step = metric === "orders" ? Math.max(1, Math.ceil(max / 4)) : niceStep(max, 4), top = Math.ceil(max / step) * step, ticks = Math.round(top / step);
+  const H = plot.offsetHeight || (big ? 300 : 322), w = big ? 14 : 6;
+  const total = vals.reduce((a, b) => a + b, 0), active = vals.filter(v => v > 0).length;
+  if (sum) sum.innerHTML = metric === "orders"
+    ? `<b>${faN(total)}</b><span>سفارش · ${faN(active)} ماه فعال از ${faN(n)} ماه</span>`
+    : `<b>${faN(+total.toFixed(1))}</b><span>میلیون تومان خرید در ${faN(n)} ماه اخیر</span>`;
+  let g = "";
+  for (let t = 0; t <= ticks; t++) { const y = H - (t / ticks) * H, v = +(t * step).toFixed(1); g += `<i class="gl ${t ? "" : "base"}" style="top:${y}px"></i><span class="yl" style="top:${y}px">${faN(v)}</span>`; }
+  const cols = idx.map((i, k) => { const v = vals[k], h = v / top * H; return `<div class="col" data-i="${i}" style="--w:${w}px">${v ? `<i class="bv" style="height:${h}px"></i>` : '<i class="z"></i>'}${big || n < 12 || k % 2 === 0 ? `<span class="ml">${MONTHS[i]}</span>` : ""}</div>`; }).join("");
+  plot.dataset.m = metric;
+  plot.innerHTML = g + `<div class="cols">${cols}</div><div class="ctip"></div>`;
+  return idx;
+}
+function renderChart() { drawChart($("#plot"), $("#csum"), chMetric, chRange, false); }
+let mMetric = "amount", mRange = "1 سال اخیر";
+function renderBig() {
+  $$("#mMet button").forEach(b => b.classList.toggle("on", b.dataset.m === mMetric));
+  $$("#mRng button").forEach(b => b.classList.toggle("on", b.dataset.r === mRange));
+  const idx = drawChart($("#plotL"), $("#csumL"), mMetric, mRange, true);
+  const P = idx.reduce((a, i) => a + ACT.orders[i][0], 0), Sv = idx.reduce((a, i) => a + ACT.orders[i][1], 0), A = idx.reduce((a, i) => a + ACT.amount[i], 0);
+  const best = idx.reduce((b, i) => ACT.amount[i] > ACT.amount[b] ? i : b, idx[0]);
+  $("#mStats").innerHTML = `<div><span>کل سفارش‌ها</span><b>${faN(P + Sv)}</b></div><div><span>محصول / خدمت</span><b>${faN(P)} / ${faN(Sv)}</b></div><div><span>مجموع خرید</span><b>${faN(+A.toFixed(1))} میلیون</b></div><div><span>پرخریدترین ماه</span><b>${ACT.amount[best] ? MONTHS[best] : "—"}</b></div>`;
+}
+const prof = (x, y) => `<div class="A prof" style="left:${x}px;top:${y}px"><img class="ring" src="img/ui/profile-ring64.svg" alt=""><img class="ph" src="img/avatar.png" alt=""><img class="sd" src="img/ui/status-dot10.svg" width="10" height="10" alt=""></div>`;
+const iconBox = y => `<div class="A ibox" style="top:${y}px;direction:ltr"><button class="cbtn" data-p="msg" aria-label="پیام">${I("messages16", 16)}</button><button class="cbtn call" data-p="call" aria-label="تماس">${I("call-btn34", 34)}</button><button class="cbtn na" aria-label="اعلان">${I("bell16-outline", 16)}</button><button class="cbtn e" data-p="edit" aria-label="ویرایش">${I("edit16", 16)}</button></div>`;
+function renderUserBox() {
+  $("#ubox").innerHTML = `<div class="A cinfo" style="left:12px;top:12px;width:296px;height:343px">
+      ${prof(116, 25)}<div class="A uname" style="top:102px">${curCust.name}</div>
+      <div class="A" style="left:12.5px;top:156.5px;width:258px;height:54px">
+        <div class="A icol" style="left:195px;width:63px"><span>کل سفارشات</span><b>10 عدد</b></div>
+        <div class="A icol" style="left:91px;width:88px"><span>سفارش محصولات</span><b>8 عدد</b></div>
+        <div class="A icol" style="left:0;width:75px"><span>سفارش خدمات</span><b>2 عدد</b></div>
+        <i class="A" style="left:187px;top:11px;width:1px;height:32px;background:#D5D8DC"></i><i class="A" style="left:83px;top:11px;width:1px;height:32px;background:#D5D8DC"></i>
+      </div>
+      ${iconBox(223.5)}
+      <button class="A wbtn" data-go="wallet" style="left:21px;top:286px;width:255px;height:38px">مدیریت کیف ‌پول</button>
+    </div>
+    <div class="A chart">
+      <div class="rng" id="rng" aria-label="بازه زمانی"><b id="rngV">${chRange}</b>${I("arrow-down10", 10)}<div class="menu">${Object.keys(RANGES).map(k => `<button data-r="${k}">${k}</button>`).join("")}</div></div>
+      <div class="A mseg" id="mseg" role="tablist"><button class="${chMetric === "amount" ? "on" : ""}" data-m="amount">مبلغ خرید</button><button class="${chMetric === "orders" ? "on" : ""}" data-m="orders">تعداد سفارش</button></div>
+      <div class="A plot" id="plot"></div>
+    </div>`;
+}
+document.addEventListener("click", e => {
+  const r = e.target.closest(".rng"); if (!r) return; e.stopPropagation();
+  const b = e.target.closest("[data-r]");
+  if (b) { chRange = b.dataset.r; $("#rngV").textContent = chRange; renderChart(); r.classList.remove("open"); }
+  else r.classList.toggle("open");
+});
+document.addEventListener("click", e => {
+  if (e.target.closest("#cMoreBtn")) { mMetric = chMetric; mRange = chRange; openModal("chart"); return requestAnimationFrame(renderBig); }
+  const mm = e.target.closest("#mMet [data-m]"); if (mm) { mMetric = mm.dataset.m; return renderBig(); }
+  const mr = e.target.closest("#mRng [data-r]"); if (mr) { mRange = mr.dataset.r; return renderBig(); }
+});
+document.addEventListener("click", e => { const m = e.target.closest("#mseg [data-m]"); if (!m) return; chMetric = m.dataset.m; $$("#mseg button").forEach(b => b.classList.toggle("on", b === m)); renderChart(); });
+document.addEventListener("mouseover", e => {
+  const c = e.target.closest(".plot .col");
+  $$(".ctip.on").forEach(t => { if (!c || t.parentNode !== c.closest(".plot")) t.classList.remove("on"); });
+  if (!c) return;
+  const plot = c.closest(".plot"), tip = $(".ctip", plot), metric = plot.dataset.m;
+  const i = +c.dataset.i, [p, sv] = ACT.orders[i], a = ACT.amount[i], pl = plot.getBoundingClientRect(), cr = c.getBoundingClientRect(), k = pl.width / plot.offsetWidth;
+  const body = metric === "orders" ? (p + sv ? `${faN(p + sv)} سفارش${p && sv ? ` (${faN(p)} محصول، ${faN(sv)} خدمت)` : sv ? " خدمت" : " محصول"}` : "بدون فعالیت") : (a ? `${faN(a)} میلیون تومان` : "بدون خرید");
+  tip.innerHTML = `<b>${MONTHS[i]} ۱۴۰۳</b>${body}`;
+  const bt = c.firstElementChild.getBoundingClientRect().top;
+  tip.style.left = Math.min(Math.max((cr.left - pl.left + cr.width / 2) / k, 64), plot.offsetWidth - 64) + "px";
+  tip.style.top = Math.max((bt - pl.top) / k - 54, -44) + "px";
+  tip.classList.add("on");
+});
+document.addEventListener("click", e => {
+  const p = e.target.closest("[data-p]"); if (!p) return;
+  if (p.dataset.p === "edit") openEdit();
+  if (p.dataset.p === "call") openModal("call");
+  if (p.dataset.p === "msg") { $("#mTxt").value = ""; $("#mOk").disabled = true; openModal("msg"); }
+});
+$("#mTxt").addEventListener("input", () => $("#mOk").disabled = !$("#mTxt").value.trim());
+$("#mOk").onclick = () => { if (!$("#mTxt").value.trim()) return $("#mTxt").focus(); closeModal(); toast("پیام برای مشتری ارسال شد"); };
+
+/* ================= CUSTOMER DETAILS (747:20379 / history 747:21190) ================= */
+const OI = (t, p, d) => ({ t, p, d });
+const ORD = {
+  cur: { products: [OI("گوشی موبایل", 18500000, "1403/12/05"), OI("هندزفری", 1250000, "1403/12/03"), OI("شارژر", 650000, "1403/12/06")],
+         services: [OI("تعمیر گوشی موبایل", 2400000, "1403/12/04"), OI("تعویض قطعات", 900000, "1403/12/02"), OI("درخواست اکانت اسپاتیفای", 350000, "1403/12/06")] },
+  hist: { products: [OI("گوشی موبایل", 16200000, "1403/09/14"), OI("هندزفری", 1100000, "1403/11/02"), OI("شارژر", 580000, "1403/03/21"), OI("قاب گوشی", 320000, "1403/07/08"), OI("کابل شارژ", 240000, "1403/01/27"), OI("پاوربانک", 1450000, "1403/12/01")],
+          services: [OI("تعمیر گوشی موبایل", 2100000, "1403/03/05"), OI("تعویض قطعات", 850000, "1403/09/18"), OI("نصب گلس", 180000, "1403/04/11"), OI("تعویض باتری", 1300000, "1403/11/25"), OI("درخواست اکانت اسپاتیفای", 350000, "1403/01/09")] },
+};
+let dSort = { k: "", d: 1 };
+const dsl = (k, t, st, c = "") => `<span class="A sl ${c} ${dSort.k === k ? "on" + (dSort.d < 0 ? " desc" : "") : ""}" data-ds="${k}" style="${st}">${t}${SORT}</span>`;
+let dTab = "cur", dKind = "products";
+const tools = (y, ops) => `<button class="A ai sq na" style="left:20px;top:${y}px" aria-label="خروجی">${I("download", 16)}</button><button class="A ai sq na" style="left:72px;top:${y}px" aria-label="فیلتر">${I("filter", 16)}</button>` +
+  (ops ? `<div class="A ai dd" data-dd="dops" data-ph="انجام عملیات" data-opts="تایید همه|رد همه" data-na="1" style="left:124px;top:${y}px;width:252px"></div>` : "") +
+  `<label class="A ai srch" style="left:${ops ? 388 : 124}px;right:360px;top:${y}px">${I("search", 15)}<input id="dq" placeholder="جست و جو"></label>`;
+function renderDetail(full) {
+  const H = dTab === "hist";
+  $$("#dTabs .tab").forEach(b => b.classList.toggle("on", b.dataset.t === dTab));
+  $("#dChips").innerHTML = H
+    ? `<button class="chip ${dKind === "products" ? "on" : ""}" data-k="products" style="right:0">خرید محصولات</button><button class="chip ${dKind === "services" ? "on" : ""}" data-k="services" style="right:147px">سفارش خدمات</button>`
+    : `<button class="chip ${dKind === "products" ? "on" : ""}" data-k="products" style="right:0">محصولات</button><button class="chip ${dKind === "services" ? "on" : ""}" data-k="services" style="right:147px">خدمات</button>`;
+  if (full) { const q = $("#dq")?.value || ""; $("#dTools").innerHTML = tools(284, !H); $$("#dTools [data-dd]").forEach(initDD); $("#dq").value = q; $("#dq").oninput = () => renderDetail(); }
+  const title = dKind === "products" ? "عنوان سفارش" : "عنوان خدمت";
+  const th = $("#dth"); th.style.top = (H ? 340 : 348) + "px"; th.classList.toggle("nb", H);
+  th.innerHTML = H
+    ? dsl("t", title, "right:12px") + dsl("d", "تاریخ خرید", "right:233px;width:162px") + dsl("p", "قیمت", "right:407px;width:162px") + '<span class="A c" style="right:569px;left:0">عملیات</span>'
+    : `<span class="A cb" style="right:12px">${TICK}</span>` + dsl("t", title, "right:42px") + dsl("p", "قیمت", "right:233px;width:162px") + dsl("d", "تاریخ ثبت", "right:407px;width:162px") + '<span class="A c" style="right:569px;left:0">عملیات</span>';
+  $("#dtbl").style.top = (H ? 398 : 406) + "px";
+  const q = $("#dq").value.trim();
+  let list = ORD[dTab][dKind].map((x, i) => [x, i]).filter(([x]) => !q || x.t.includes(q));
+  if (dSort.k) list.sort(([a], [b]) => (dSort.k === "p" ? a.p - b.p : String(a[dSort.k]).localeCompare(String(b[dSort.k]), "fa")) * dSort.d);
+  const price = v => `<span class="pr-g" style="display:flex;align-items:center"><b${H ? ' style="font-weight:500"' : ""}>${money(v)}</b><small${H ? ' style="font-size:12px;font-weight:400"' : ""}>تومان</small></span>`;
+  const dv = '<i class="A dv" style="right:221px"></i><i class="A dv" style="right:395px"></i><i class="A dv" style="right:569px"></i>';
+  $("#dtbl").innerHTML = list.map(([x, i]) => H
+    ? `<div class="row">${dv}<span class="A" style="right:12px">${x.t}</span><span class="A" style="right:233px;width:162px">${x.d}</span><span class="A" style="right:407px;width:162px">${price(x.p)}</span><span class="A c" style="right:569px;left:0"><button class="ib na" aria-label="مشاهده">${I("eye16", 16)}<span class="tip">مشاهده</span></button></span></div>`
+    : `<div class="row" data-i="${i}"><span class="A cb" data-sel style="right:12px">${TICK}</span><span class="A" style="right:42px">${x.t}</span>${dv}<span class="A" style="right:233px;width:162px">${price(x.p)}</span><span class="A" style="right:407px;width:162px">${x.d}</span>
+       <span class="A ops c" style="right:569px;left:0;direction:ltr"><button class="ib del" data-o="no" aria-label="رد">${I("close16", 16)}<span class="tip">رد</span></button><button class="ib" data-o="ok" aria-label="تایید"><img src="img/ui/tick-green.svg" alt="" style="width:13px;height:9.4px;margin:3.3px 1.5px"><span class="tip">تایید</span></button><button class="ib na" aria-label="مشاهده">${I("eye16", 16)}<span class="tip">مشاهده</span></button></span></div>`).join("") || '<p class="empty">موردی پیدا نشد.</p>';
+  $("#dPager").style.display = H ? "" : "none";
+}
+$("#dTabs").onclick = e => { const b = e.target.closest("[data-t]"); if (b && b.dataset.t !== dTab) { dTab = b.dataset.t; dKind = "products"; dSort = { k: "", d: 1 }; renderDetail(true); } };
+$("#dChips").onclick = e => { const b = e.target.closest("[data-k]"); if (b) { dKind = b.dataset.k; dSort = { k: "", d: 1 }; renderDetail(); } };
+function dHead() { const c = $("#dth .cb"); if (!c) return; const all = $$("#dtbl [data-sel]"), n = all.filter(x => x.classList.contains("on")).length; c.classList.toggle("on", !!all.length && n === all.length); c.classList.toggle("mx", n > 0 && n < all.length); }
+$("#dth").onclick = e => { const ds = e.target.closest("[data-ds]"); if (ds) { const k = ds.dataset.ds; if (dSort.k !== k) dSort = { k, d: 1 }; else if (dSort.d === 1) dSort.d = -1; else dSort = { k: "", d: 1 }; return renderDetail(); } const c = e.target.closest(".cb"); if (c) { const on = !c.classList.contains("on"); $$("#dtbl [data-sel]").forEach(x => x.classList.toggle("on", on)); dHead(); } };
+$("#dtbl").addEventListener("click", e => {
+  const s = e.target.closest("[data-sel]"); if (s) { s.classList.toggle("on"); return dHead(); }
+  const o = e.target.closest("[data-o]"); if (!o) return;
+  const row = o.closest(".row"), i = +row.dataset.i;
+  row.classList.add("gone");
+  setTimeout(() => { ORD.cur[dKind].splice(i, 1); renderDetail(); toast(o.dataset.o === "ok" ? "سفارش تایید شد" : "سفارش رد شد"); }, 320);
+});
+const setTab = t => { dTab = t; dKind = "products"; renderDetail(true); };
+ENTER.customer = () => { dTab = "cur"; dKind = "products"; dSort = { k: "", d: 1 }; $("#dTools").innerHTML = ""; renderUserBox(); renderChart(); renderDetail(true); };
+
+/* ================= WALLET (747:21822 …) ================= */
+let balance = 1000000, dir = "up";
+const TX = [["up", "مشتری", 1000000, "1403/12/05"], ["up", "فروشنده", 2500000, "1403/12/03"], ["down", "مشتری", 450000, "1403/11/28"], ["up", "سیستم", 300000, "1403/11/20"], ["up", "مشتری", 1750000, "1403/11/14"], ["down", "فروشنده", 800000, "1403/10/30"], ["up", "مشتری", 5000000, "1403/10/12"]].map(([d, by, amt, date]) => ({ d, by, amt, date }));
+let wSort = { k: "", d: 1 };
+const wsl = (k, t, st, c = "") => `<span class="A sl ${c} ${wSort.k === k ? "on" + (wSort.d < 0 ? " desc" : "") : ""}" data-ws="${k}" style="${st}">${t}${SORT}</span>`;
+document.addEventListener("click", e => { const h = e.target.closest("#wth [data-ws]"); if (!h) return; const k = h.dataset.ws; if (wSort.k !== k) wSort = { k, d: 1 }; else if (wSort.d === 1) wSort.d = -1; else wSort = { k: "", d: 1 }; renderTx(); });
+function renderTx() {
+  const q = $("#wq").value.trim();
+  $("#wth").innerHTML = wsl("d", "نوع تراکنش", "right:12px") + wsl("date", "تاریخ ثبت", "right:198px;width:174px") + wsl("amt", "میزان مبلغ", "right:384px;width:174px") + wsl("by", "توسط", "right:570px;left:0");
+  let list = TX.filter(t => !q || t.by.includes(q) || (t.d === "up" ? "افزایش" : "کاهش").includes(q));
+  if (wSort.k) list = [...list].sort((a, b) => (wSort.k === "amt" ? a.amt - b.amt : String(a[wSort.k]).localeCompare(String(b[wSort.k]), "fa")) * wSort.d);
+  $("#wtbl").innerHTML = list.slice(0, 7).map(t => `<div class="row">
+    <i class="A dv" style="right:186px"></i><i class="A dv" style="right:372px"></i><i class="A dv" style="right:558px"></i>
+    <span class="A wtype" style="right:12px"><span class="ar">${t.d === "up" ? I("up-arrow", 13.75, 10.5, "transform:rotate(-90deg)") : I("down-arrow-red", 13.75, 10.5, "transform:rotate(90deg)")}</span>${t.d === "up" ? "افزایش اعتبار" : "کاهش اعتبار"}</span>
+    <span class="A" style="right:198px;width:174px">${t.date}</span>
+    <span class="A" style="right:384px;width:174px"><span class="pr-g" style="display:flex;align-items:center"><b style="font-weight:500">${money(t.amt)}</b><small style="font-size:12px;font-weight:400">تومان</small></span></span>
+    <span class="A" style="right:570px;left:0">${t.by}</span></div>`).join("") || '<p class="empty">تراکنشی پیدا نشد.</p>';
+}
+function renderWallet() {
+  $("#wbox").innerHTML = `<div class="A cinfo" style="left:11.5px;top:12px;width:297px;height:306px">
+      ${prof(115.5, 26.5)}<div class="A uname" style="top:104px">${curCust.name}</div>
+      <div class="A" style="left:19.5px;top:158.5px;width:258px;height:54px">
+        <div class="A icol" style="left:140px;width:118px"><span>موجودی فعلی</span><b><i id="bal" style="font-style:normal">${money(balance)}</i> <small style="font-size:12px;font-weight:400">تومان</small></b></div>
+        <div class="A icol" style="left:0;width:118px"><span>اعتبار کیف‌پول</span><b>1403/05/10</b></div>
+        <i class="A" style="left:129px;top:11px;width:1px;height:32px;background:#D5D8DC"></i>
+      </div>
+      ${iconBox(228.5)}
+    </div>
+    <div class="A" style="left:27px;top:360px;width:264px;height:421px" data-seg>
+      <button class="A seg ${dir === "up" ? "on" : ""}" data-v="up" style="left:141px;top:0;width:123px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>افزایش اعتبار</button>
+      <button class="A seg ${dir === "down" ? "on" : ""}" data-v="down" style="left:2px;top:0;width:123px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>کاهش اعتبار</button>
+      <label class="A flab" style="top:68px">میزان مبلغ</label>
+      <input class="A inp" id="wAmt" inputmode="numeric" placeholder="مبلغ (تومان)" style="left:0;top:99px;width:264px;height:40px">
+      <label class="A flab" style="top:169px">توضیح علت تغییر</label>
+      <textarea class="A inp" id="wWhy" placeholder="بنویسید ..." style="left:0;top:200px;width:264px;height:69px"></textarea>
+      <button class="A wbtn" id="wOk" style="left:0;top:379px;width:264px;height:42px" disabled>تغییر اعتبار</button>
+    </div>`;
+}
+$("#wq").addEventListener("input", renderTx);
+document.addEventListener("click", e => { const b = e.target.closest("[data-seg] .seg,#cSeg .seg"); if (!b) return; $$(".seg", b.parentNode).forEach(x => x.classList.toggle("on", x === b)); dir = b.dataset.v; });
+document.addEventListener("input", e => { if (e.target.matches("#wAmt,#cAmt")) { const v = toEn(e.target.value).replace(/\D/g, ""); e.target.value = v ? money(v) : ""; e.target.classList.remove("err"); creditState(); } });
+function creditState() { [["#cAmt", "#cOk"], ["#wAmt", "#wOk"]].forEach(([i, b]) => { if ($(b)) $(b).disabled = !+toEn($(i)?.value || "").replace(/\D/g, ""); }); }
+let pending = null;
+function askCredit(amtEl, whyEl) {
+  const v = +toEn(amtEl.value).replace(/\D/g, "");
+  if (!v) { amtEl.classList.add("err"); amtEl.focus(); return toast("مبلغ را وارد کنید."); }
+  pending = { v, d: dir, reset: () => { amtEl.value = ""; whyEl.value = ""; creditState(); } }; openModal("confirm");
+}
+document.addEventListener("click", e => { if (e.target.closest("#wOk")) askCredit($("#wAmt"), $("#wWhy")); });
+$("#cOk").onclick = () => askCredit($("#cAmt"), $("#cWhy"));
+$("#qOk").onclick = () => {
+  if (!pending) return openModal("done");
+  balance = Math.max(0, balance + (pending.d === "up" ? pending.v : -pending.v));
+  TX.unshift({ d: pending.d, by: "فروشنده", amt: pending.v, date: "1403/12/06" }); pending.reset(); pending = null;
+  if ($("#bal")) $("#bal").textContent = money(balance);
+  renderTx(); openModal("done");
+};
+function openCredit() { dir = "up"; $$("#cSeg .seg").forEach(b => b.classList.toggle("on", b.dataset.v === "up")); $("#cAmt").value = ""; $("#cWhy").value = ""; creditState(); openModal("credit"); }
+ENTER.wallet = () => { dir = "up"; wSort = { k: "", d: 1 }; $("#wq").value = ""; renderWallet(); renderTx(); };
+
+/* ================= CHAT (747:13262 / 747:13313) =================
+   Groups and private chats; people either have a photo or a coloured initials avatar (same everywhere).
+   Selection mode, unread counts, read ticks, reply / copy / delete, in-chat search, new chat / new group. */
+const ME = "me";
+const escH = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const AVC = [["#FCE4EC", "#B84A74"], ["#E3F2E1", "#3E7E3B"], ["#FBEFD6", "#A0711C"], ["#E2EEFA", "#2F679F"], ["#ECE7FA", "#6550B3"], ["#FBE6F1", "#A84676"], ["#DEF2F1", "#2B7C79"], ["#FCE9DE", "#B25A2A"]];
+const PEOPLE = [
+  { id: "p1", n: "امیرحسین باقری", ph: "img/avatar.png", tel: "+989123456789" },
+  { id: "p2", n: "علی طاهری", tel: "+989121234567" },
+  { id: "p3", n: "محمدجواد کریمی", ph: "../subscription/img/avatar.png", tel: "+989357654321" },
+  { id: "p4", n: "سارا احمدی", tel: "+989198765432" },
+  { id: "p5", n: "مهدی بابایی", tel: "+989301112233" },
+  { id: "p6", n: "نگار نوری", tel: "+989124445566" },
+  { id: "p7", n: "رضا قاسمی", tel: "+989137778899" },
+  { id: "p8", n: "زهرا صادقی", tel: "+989352223344" },
+];
+PEOPLE.forEach((p, i) => p.c = AVC[i % AVC.length]);
+const P = id => PEOPLE.find(p => p.id === id);
+const initials = n => { const w = n.replace(/^گروه\s+/, "").trim().split(/\s+/); return (w[0] ? w[0][0] : "") + (w[1] ? w[1][0] : ""); };
+const colorOf = s => AVC[[...s].reduce((a, ch) => a + ch.charCodeAt(0), 0) % AVC.length];
+const pal = o => o.c || colorOf(o.n);
+function av(o, s, cls = "") {
+  return `<span class="cav ${cls}" style="width:${s}px;height:${s}px;font-size:${Math.round(s * .36)}px;--c:${pal(o)[0]};--f:${pal(o)[1]}">${o.ph ? `<img src="${o.ph}" alt="">` : escH(initials(o.n))}</span>`;
+}
+
+let uid = 1;
+const M = (from, t, at, day, extra = {}) => ({ id: uid++, from, t, at, day, ...extra });
+const CONVS = [
+  { id: 1, type: "d", pid: "p6", online: true, un: 2, msgs: [
+    M("p6", "سلام، وقت بخیر 🌸", "11:38", "امروز"),
+    M("p6", "سفارش پرده‌ی من کی ارسال میشه؟", "11:40", "امروز"),
+    M("p6", "امکان ارسال به کرج هست؟", "11:42", "امروز")] },
+  { id: 2, type: "g", n: "پشتیبانی فروشندگان", members: 8, un: 0, msgs: [
+    M("p5", "راهنمای ثبت خدمت جدید رو کسی داره؟", "12:00", "شنبه"),
+    M(ME, "فایل راهنما رو امروز می‌فرستم.", "16:20", "دیروز", { st: 2 }),
+    M(ME, "فایل راهنما رو فرستادم، اگه سؤالی بود بپرسید.", "11:05", "امروز", { st: 1 })] },
+  { id: 3, type: "d", pid: "p3", online: false, un: 1, msgs: [
+    M(ME, "کار نصب دیروز تموم شد. از نتیجه راضی بودید؟", "10:15", "امروز", { st: 2 }),
+    M("p3", "ممنون، کیفیت کار عالی بود 🌷", "10:31", "امروز")] },
+  { id: 4, type: "d", pid: "p1", online: true, un: 0, msgs: [
+    M("p1", "سلام وقت بخیر، برای سرویس کولر گازی نوبت می‌خواستم.", "19:10", "دیروز"),
+    M(ME, "سلام، حتماً. آدرس و زمان مناسبتون رو بفرمایید.", "19:12", "دیروز", { st: 2 }),
+    M("p1", "کرج، عظیمیه. پنجشنبه صبح اگه بشه عالیه.", "09:02", "امروز"),
+    M(ME, "سفارشتون ثبت شد؛ تکنسین پنجشنبه بین ساعت ۹ تا ۱۱ خدمتتون می‌رسه.", "09:20", "امروز", { st: 2 })] },
+  { id: 5, type: "g", n: "گروه تعمیرات", members: 24, un: 3, msgs: [
+    M("p2", "سلام، سفارش تعمیر لباسشویی خانم صادقی ثبت شد.", "17:40", "دیروز"),
+    M(ME, "ممنون علی جان، تکنسین کی می‌تونه بره؟", "17:52", "دیروز", { st: 2 }),
+    M("p7", "من فردا ساعت ۱۰ آزادم، می‌تونم برم.", "08:05", "امروز"),
+    M("p2", "قطعه‌ی پمپ تخلیه هم باید سفارش بدیم.", "08:14", "امروز"),
+    M("p2", "قطعه رو فردا صبح تحویل می‌دیم.", "08:22", "امروز")] },
+  { id: 6, type: "g", n: "گروه خدمات", members: 120, un: 4, msgs: [
+    M("p4", "نوبت‌های پنجشنبه تقریباً پر شده.", "07:30", "امروز"),
+    M("p6", "برای شنبه هنوز سه تا جای خالی داریم.", "07:41", "امروز"),
+    M("p4", "کسی می‌تونه نصب پرده‌ی خانم نوری رو بگیره؟", "08:02", "امروز"),
+    M("p8", "من می‌گیرم 👍", "08:10", "امروز")] },
+  { id: 7, type: "d", pid: "p7", online: false, un: 0, msgs: [
+    M("p7", "فاکتور سفارش رو می‌فرستید؟", "14:02", "دیروز"),
+    M(ME, "بله، همین الان در پنل براتون بارگذاری شد.", "14:10", "دیروز", { st: 2 })] },
+  { id: 8, type: "g", n: "تخفیف‌های آخر هفته", members: 56, un: 0, msgs: [
+    M(ME, "برای آخر هفته کد تخفیف ۱۵٪ فعال می‌کنیم.", "09:00", "شنبه", { st: 2 }),
+    M("p8", "کد تخفیف فعال شد ✅", "09:40", "شنبه")] },
+];
+const nameOf = c => c.type === "d" ? P(c.pid).n : c.n;
+const avOf = c => c.type === "d" ? P(c.pid) : { n: c.n, ph: c.ph, c: colorOf(c.n) };
+const lastOf = c => c.msgs[c.msgs.length - 1];
+const nowAt = () => { const d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+const STK = `<span class="dtk one">${I("tick12-read", 9.7, 7, "left:4px")}</span>`;
+
+let conv = CONVS[0], unreadAt = 0, selMode = false, replyTo = null;
+const sel = new Set();
+const sq = { on: false, q: "", hits: [], i: -1 };
+
+/* ---------- conversation list ---------- */
+function renderConvs() {
+  const q = $("#chq").value.trim();
+  const list = CONVS.filter(c => !q || nameOf(c).includes(q) || c.msgs.some(m => m.t.includes(q)));
+  $("#convs").innerHTML = list.map(c => {
+    const L = lastOf(c);
+    let line, tm = "", tick = "";
+    if (!L) line = `<span class="sys">${c.type === "g" ? "گروه ساخته شد" : "هنوز پیامی ارسال نشده"}</span>`;
+    else {
+      const who = L.from === ME ? "شما" : c.type === "g" ? P(L.from).n.split(" ")[0] : "";
+      line = (who ? `<strong>${who}:</strong> ` : "") + escH(L.t);
+      tm = L.day === "امروز" ? L.at : L.day;
+      if (L.from === ME) tick = L.st === 2 ? DTK : STK;
+    }
+    return `<div class="cv ${c === conv && !selMode ? "on" : ""} ${c.un ? "unr" : ""} ${sel.has(c.id) ? "sl" : ""}" data-c="${c.id}"${folded ? ` title="${escH(nameOf(c))}"` : ""}><span class="cb ${sel.has(c.id) ? "on" : ""}" data-cs>${TICK}</span>${av(avOf(c), 44)}${c.type === "d" && c.online ? "<i class=\"odot\"></i>" : ""}
+      <div class="tt"><b>${escH(nameOf(c))}</b><p>${line}</p></div><span class="tm">${tm}</span>${c.un ? `<span class="un">${c.un}</span>` : tick}</div>`;
+  }).join("") || '<p class="empty">مکالمه‌ای پیدا نشد.</p>';
+  $("#selN").textContent = sel.size ? sel.size + " انتخاب شده" : "انتخاب کنید";
+  $("#allConv").classList.toggle("on", list.length > 0 && list.every(c => sel.has(c.id)));
+  $("#selDel").disabled = !sel.size;
+  $("#selRead").disabled = !CONVS.some(c => sel.has(c.id) && c.un);
+}
+
+/* ---------- thread ---------- */
+function bubble(m) {
+  const txt = sq.on && sq.q ? hl(escH(m.t)) : escH(m.t);
+  const r = m.reply != null ? conv.msgs.find(x => x.id === m.reply) : null;
+  const quote = m.reply != null ? `<span class="rq" data-goto="${m.reply}"><b>${r ? (r.from === ME ? "شما" : P(r.from).n) : ""}</b><span>${r ? escH(r.t) : "پیام حذف شده"}</span></span>` : "";
+  const mb = `<button class="mb" data-mb="${m.id}" aria-label="گزینه‌های پیام"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#535354" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 4.5 3 3 3-3"/></svg></button>`;
+  const nw = m.nw ? " nw" : ""; delete m.nw;
+  if (m.from === ME) return `<div class="bb me${nw}" data-m="${m.id}">${mb}${quote}<p>${txt}</p><span class="meta">${m.st === 2 ? DTK : STK.replace('class="dtk one"', 'class="dtk one" style="position:relative"')}<span>${m.at}</span></span><img class="tail" src="img/ui/bubble-tail.svg" width="25" height="15" alt=""></div>`;
+  const p = P(m.from);
+  return `<div class="bb in${nw}" data-m="${m.id}">${mb}${conv.type === "g" ? `<span class="snd" style="--c:${p.c[1]}">${escH(p.n)}</span>` : ""}${quote}<p>${txt}</p><time>${m.at}</time><img class="tail" src="img/ui/bubble-tail-in.svg" width="25" height="15" alt=""></div>`;
+}
+function renderHead() {
+  const c = conv;
+  $("#cAv").innerHTML = c ? av(avOf(c), 34) + (c.type === "d" && c.online ? "<i class=\"odot\"></i>" : "") : "";
+  $("#cName").textContent = c ? nameOf(c) : "";
+  const sub = !c ? "" : c.type === "g" ? c.members + " عضو" : c.typing ? "در حال نوشتن…" : c.online ? "آنلاین" : "آخرین بازدید به‌تازگی";
+  $("#cSub").textContent = sub; $("#cSub").classList.toggle("typ", !!(c && (c.typing || (c.type === "d" && c.online))));
+}
+function renderThread(keep) {
+  const th = $("#thread"), top = th.scrollTop;
+  renderHead();
+  if (!conv) { th.innerHTML = '<div class="empt"><b>مکالمه‌ای انتخاب نشده</b>یک گفت‌وگو را از فهرست انتخاب کنید یا گفت‌وگوی جدید بسازید.</div>'; return; }
+  if (!conv.msgs.length) {
+    th.innerHTML = `<span class="sysm">${conv.type === "g" ? `گروه «${escH(conv.n)}» ساخته شد` : "گفت‌وگوی جدید"}</span><div class="empt"><b>هنوز پیامی نیست</b>${conv.type === "g" ? "اولین پیام را برای اعضای گروه بفرستید." : "اولین پیام را بنویسید و بفرستید."}</div>`;
+    return;
+  }
+  let html = "", day = null;
+  const firstUnread = unreadAt ? conv.msgs.length - unreadAt : -1;
+  conv.msgs.forEach((m, i) => {
+    if (m.day !== day) { html += `<span class="date">${m.day}</span>`; day = m.day; }
+    if (i === firstUnread) html += '<span class="unl">پیام‌های خوانده‌نشده</span>';
+    html += bubble(m);
+  });
+  th.innerHTML = html;
+  th.scrollTop = keep ? top : 1e6;
+  if (sq.on) collectHits(keep);
+}
+
+/* ---------- open / select ---------- */
+function openConv(c) {
+  conv = c; unreadAt = c ? c.un : 0; if (c) c.un = 0;
+  closeSearch(true); setReply(null); closeMenus();
+  renderConvs(); renderThread();
+}
+$("#convs").addEventListener("click", e => {
+  const row = e.target.closest("[data-c]"); if (!row) return;
+  const c = CONVS.find(x => x.id === +row.dataset.c);
+  if (selMode) { sel.has(c.id) ? sel.delete(c.id) : sel.add(c.id); return renderConvs(); }
+  openConv(c);
+});
+const setSel = on => { selMode = on; sel.clear(); $("#glist").classList.toggle("sel", on); closeMenus(); renderConvs(); };
+$("#lMore").onclick = e => { e.stopPropagation(); const m = $("#lmenu"), on = m.classList.contains("on"); closeMenus(); if (!on) m.classList.add("on"); };
+$("#lmSel").onclick = () => { closeMenus(); setSel(true); };
+$("#lmRead").onclick = () => { closeMenus(); const n = CONVS.filter(c => c.un).length; CONVS.forEach(c => c.un = 0); renderConvs(); toast(n ? n + " مکالمه خوانده شد" : "پیام خوانده‌نشده‌ای نیست"); };
+$("#selOff").onclick = () => setSel(false);
+$("#allConv").onclick = () => {
+  const q = $("#chq").value.trim(), list = CONVS.filter(c => !q || nameOf(c).includes(q) || c.msgs.some(m => m.t.includes(q)));
+  const all = list.every(c => sel.has(c.id)); list.forEach(c => all ? sel.delete(c.id) : sel.add(c.id)); renderConvs();
+};
+function markRead() { const u = CONVS.filter(c => sel.has(c.id) && c.un), n = u.length; if (!n) return; u.forEach(c => c.un = 0); setSel(false); toast(n + " مکالمه خوانده شد"); }
+function delConvs() {
+  const n = sel.size;
+  for (let i = CONVS.length - 1; i >= 0; i--) if (sel.has(CONVS[i].id)) CONVS.splice(i, 1);
+  if (conv && !CONVS.includes(conv)) conv = CONVS[0] || null;
+  setSel(false); openConv(conv); toast(n + " مکالمه حذف شد");
+}
+$("#selRead").onclick = markRead;
+$("#selDel").onclick = () => { if (!sel.size) return; $("#cdelQ").textContent = sel.size > 1 ? "آیا از حذف " + sel.size + " مکالمه اطمینان دارید؟" : "آیا از حذف این مکالمه اطمینان دارید؟"; openModal("cdel"); };
+$("#cdelOk").onclick = () => { closeModal(); delConvs(); };
+/* collapse the list to an avatar rail */
+let folded = false;
+function setFold(on) { folded = on; if (on) { setSel(false); $("#chq").value = ""; $("#glist").classList.remove("srq"); panels(); } closeMenus(); $("#p-chat").classList.toggle("fold", on); $("#lFold").setAttribute("aria-label", on ? "باز کردن لیست" : "جمع کردن لیست"); $("#lFold").title = on ? "باز کردن لیست" : "جمع کردن لیست"; renderConvs(); }
+$("#lFold").onclick = () => setFold(!folded);
+$("#lmSrch").onclick = () => { closeMenus(); setSel(false); $("#glist").classList.add("srq"); setTimeout(() => $("#chq").focus(), 50); };
+$("#chqX").onclick = () => { $("#chq").value = ""; $("#glist").classList.remove("srq"); renderConvs(); };
+$("#chq").addEventListener("input", renderConvs);
+
+/* ---------- send, ticks, replies from the other side ---------- */
+const REPLIES = ["ممنون از پیگیری‌تون 🙏", "باشه، منتظرم.", "عالیه، مرسی!", "متوجه شدم، خبرتون می‌کنم.", "خیلی هم خوب 👌"];
+function sendMsg() {
+  const v = $("#msgIn").value.trim(); if (!v) return $("#msgIn").focus();
+  if (!conv) return toast("اول یک گفت‌وگو را انتخاب کنید.");
+  const c = conv, m = M(ME, v, nowAt(), "امروز", { st: 1, reply: replyTo, nw: 1 });
+  c.msgs.push(m); unreadAt = 0;
+  CONVS.splice(CONVS.indexOf(c), 1); CONVS.unshift(c);
+  $("#msgIn").value = ""; sendState(); setReply(null);
+  if (sq.on) closeSearch(true);
+  renderThread(); renderConvs();
+  const refresh = () => { renderConvs(); if (conv === c) renderThread(true); };
+  if (c.type === "g") { setTimeout(() => { m.st = 2; refresh(); }, 1400); return; }
+  setTimeout(() => { m.st = 2; c.typing = true; c.online = true; refresh(); }, 900);
+  setTimeout(() => {
+    c.typing = false;
+    if (!c.msgs.includes(m)) return refresh();
+    c.msgs.push(M(c.pid, REPLIES[Math.floor(Math.random() * REPLIES.length)], nowAt(), "امروز", { nw: 1 }));
+    if (conv !== c) c.un++;
+    CONVS.splice(CONVS.indexOf(c), 1); CONVS.unshift(c);
+    renderConvs(); if (conv === c) renderThread();
+  }, 2600);
+}
+$("#send").onclick = e => { e.preventDefault(); sendMsg(); };
+$("#msgIn").addEventListener("keydown", e => { if (e.key === "Enter") sendMsg(); if (e.key === "Escape") setReply(null); });
+const sendState = () => { $("#send").disabled = !$("#msgIn").value.trim(); };
+$("#msgIn").addEventListener("input", sendState);
+
+/* ---------- message menu: reply / copy / delete ---------- */
+const ICO = {
+  phone: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16.5v3a2 2 0 0 1-2.2 2A19 19 0 0 1 2.5 5.2 2 2 0 0 1 4.5 3h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.6a2 2 0 0 1-.5 2.1L8.4 10.7a16 16 0 0 0 4.9 4.9l1.3-1.3a2 2 0 0 1 2.1-.5c.8.3 1.7.6 2.6.7a2 2 0 0 1 1.7 2Z"/></svg>',
+  video: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/></svg>',
+  reply: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11Z"/></svg>',
+  copy: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',
+  del: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>',
+  search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  info: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+};
+let menuMsg = null;
+function closeMenus() { $$("#cmenu,#hmenu,#fmenu,#lmenu").forEach(x => x.classList.remove("on")); menuMsg = null; }
+function openMsgMenu(id, btn) {
+  const m = conv.msgs.find(x => x.id === id); if (!m) return;
+  menuMsg = m;
+  const cm = $("#cmenu"), bb = btn.closest(".bb"), th = $("#thread");
+  cm.innerHTML = `<button data-a="reply">${ICO.reply}پاسخ</button><button data-a="copy">${ICO.copy}کپی متن</button><button data-a="del" class="dng">${ICO.del}حذف پیام</button>`;
+  cm.classList.add("on");
+  const top = 55 + bb.offsetTop - th.scrollTop + 30;
+  cm.style.top = Math.max(60, Math.min(top, 705 - cm.offsetHeight - 8)) + "px";
+  cm.style.left = Math.max(12, Math.min(bb.offsetLeft + 6, $("#cbx").offsetWidth - 202)) + "px";
+}
+$("#thread").addEventListener("click", e => {
+  const b = e.target.closest("[data-mb]");
+  if (b) { e.stopPropagation(); const id = +b.dataset.mb; return menuMsg && menuMsg.id === id ? closeMenus() : openMsgMenu(id, b); }
+  const g = e.target.closest("[data-goto]");
+  if (g) { const el = $(`#thread [data-m="${g.dataset.goto}"]`); if (!el) return toast("این پیام حذف شده است."); scrollToEl(el); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+});
+$("#thread").addEventListener("contextmenu", e => { const bb = e.target.closest(".bb"); if (!bb) return; e.preventDefault(); openMsgMenu(+bb.dataset.m, $(".mb", bb)); });
+$("#thread").addEventListener("scroll", () => $("#cmenu").classList.remove("on"));
+$("#cmenu").addEventListener("click", e => {
+  e.stopPropagation();
+  const b = e.target.closest("[data-a]"), m = menuMsg; if (!b || !m) return;
+  const a = b.dataset.a;
+  if (a === "reply") { closeMenus(); setReply(m); $("#msgIn").focus(); }
+  else if (a === "copy") { closeMenus(); (navigator.clipboard ? navigator.clipboard.writeText(m.t) : Promise.reject()).then(() => toast("متن پیام کپی شد"), () => toast("متن پیام کپی شد")); }
+  else if (a === "del") { $("#cmenu").innerHTML = `<p>این پیام حذف شود؟</p><div class="row2"><button data-a="no">انصراف</button><button data-a="yes" class="dng">حذف</button></div>`; }
+  else if (a === "no") closeMenus();
+  else if (a === "yes") {
+    closeMenus();
+    const el = $(`#thread [data-m="${m.id}"]`);
+    const done = () => { conv.msgs.splice(conv.msgs.indexOf(m), 1); if (replyTo === m.id) setReply(null); renderThread(true); renderConvs(); toast("پیام حذف شد"); };
+    if (el) { el.style.transition = "opacity .2s,transform .2s"; el.style.opacity = "0"; el.style.transform = "scale(.96)"; setTimeout(done, 200); } else done();
+  }
+});
+function setReply(m) {
+  replyTo = m ? m.id : null;
+  $("#cbx").classList.toggle("rep", !!m);
+  if (m) { $("#rbName").textContent = "پاسخ به " + (m.from === ME ? "خودتان" : P(m.from).n); $("#rbTxt").textContent = m.t; }
+}
+$("#rbX").onclick = () => setReply(null);
+
+/* ---------- header menu + in-chat search ---------- */
+$("#cMore").onclick = e => {
+  e.stopPropagation();
+  const h = $("#hmenu"); if (h.classList.contains("on")) return closeMenus();
+  closeMenus();
+  const g = conv && conv.type === "g";
+  h.innerHTML = `<button data-h="search">${ICO.search}جست‌وجو در گفت‌وگو</button><button data-h="call" class="na">${ICO.phone}تماس صوتی</button><button data-h="vcall" class="na">${ICO.video}تماس تصویری</button><button data-h="info" class="na">${ICO.info}${g ? "اطلاعات گروه" : "اطلاعات مخاطب"}</button><button data-h="clear" class="dng">${ICO.del}پاک کردن تاریخچه</button>`;
+  h.classList.add("on");
+};
+$("#hmenu").addEventListener("click", e => {
+  const b = e.target.closest("[data-h]"); if (!b || b.classList.contains("na")) return;
+  e.stopPropagation();
+  const a = b.dataset.h;
+  if (a === "search") { closeMenus(); openSearch(); }
+  else if (a === "clear") {
+    if (!conv || !conv.msgs.length) { closeMenus(); return toast("این گفت‌وگو پیامی ندارد."); }
+    $("#hmenu").innerHTML = `<p>همه‌ی پیام‌های این گفت‌وگو پاک شود؟</p><div class="row2"><button data-h="no">انصراف</button><button data-h="yes" class="dng">پاک کن</button></div>`;
+  }
+  else if (a === "no") closeMenus();
+  else if (a === "yes") { closeMenus(); conv.msgs = []; unreadAt = 0; setReply(null); renderThread(); renderConvs(); toast("تاریخچه پاک شد"); }
+});
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const hl = html => html.replace(new RegExp(reEsc(escH(sq.q)), "g"), x => `<mark class="hl">${x}</mark>`);
+function scrollToEl(el) { const th = $("#thread"); th.scrollTop = el.offsetTop - th.clientHeight / 2 + el.offsetHeight / 2; }
+function collectHits(keep) {
+  sq.hits = $$("#thread mark.hl");
+  if (!keep || sq.i < 0 || sq.i >= sq.hits.length) sq.i = sq.hits.length - 1;
+  showHit();
+}
+function showHit() {
+  const n = sq.hits.length;
+  sq.hits.forEach((h, i) => h.classList.toggle("cur", i === sq.i));
+  $("#csrN").textContent = !sq.q ? "" : n ? `${sq.i + 1} از ${n}` : "یافت نشد";
+  $("#csrUp").disabled = !n || sq.i <= 0; $("#csrDn").disabled = !n || sq.i >= n - 1;
+  if (n && sq.hits[sq.i]) scrollToEl(sq.hits[sq.i].closest(".bb"));
+}
+function openSearch() {
+  if (!conv) return toast("اول یک گفت‌وگو را انتخاب کنید.");
+  sq.on = true; $("#csr").classList.add("on"); $("#csrIn").value = sq.q = ""; $("#csr").classList.remove("has"); showHit(); setTimeout(() => $("#csrIn").focus(), 50);
+}
+function closeSearch(silent) {
+  const was = sq.on; sq.on = false; sq.q = ""; sq.hits = []; $("#csr").classList.remove("on");
+  if (was && !silent) renderThread(true);
+}
+$("#csrX").onclick = () => closeSearch();
+$("#csrIn").addEventListener("input", () => { sq.q = $("#csrIn").value.trim(); $("#csr").classList.toggle("has", !!sq.q); sq.i = -1; renderThread(true); if (!sq.q) showHit(); });
+$("#csrIn").addEventListener("keydown", e => { if (e.key === "Escape") closeSearch(); if (e.key === "Enter" && sq.hits.length) { sq.i = sq.i > 0 ? sq.i - 1 : sq.hits.length - 1; showHit(); } });
+$("#csrUp").onclick = () => { if (sq.i > 0) { sq.i--; showHit(); } };
+$("#csrDn").onclick = () => { if (sq.i < sq.hits.length - 1) { sq.i++; showHit(); } };
+document.addEventListener("click", e => { if (!e.target.closest(".pmenu,#newBtn,#cMore,#lMore")) closeMenus(); });
+
+/* ---------- new chat / new group (pencil → choose, like Telegram) ---------- */
+$("#newBtn").onclick = e => { e.stopPropagation(); if (folded) setFold(false); const f = $("#fmenu"), on = f.classList.contains("on"); closeMenus(); if (!on) f.classList.add("on"); };
+const panels = () => ["#nchat", "#grp1", "#grp2"].forEach(s => $(s).classList.remove("on"));
+// private chat: pick one contact
+function renderNC() {
+  const q = $("#ncq").value.trim();
+  $("#ncList").innerHTML = PEOPLE.filter(p => !q || p.n.includes(q)).map(p => {
+    const has = CONVS.find(c => c.type === "d" && c.pid === p.id);
+    return `<div class="prw nc" data-nc="${p.id}">${av(p, 42, "pa")}<div class="tx"><b>${escH(p.n)}</b>${has ? '<small class="st">گفت‌وگوی فعال</small>' : `<small>${p.tel}</small>`}</div></div>`;
+  }).join("") || '<p class="empty">مخاطبی پیدا نشد.</p>';
+}
+$("#fmChat").onclick = () => { closeMenus(); setSel(false); panels(); $("#ncq").value = ""; renderNC(); $("#nchat").classList.add("on"); setTimeout(() => $("#ncq").focus(), 150); };
+$("#ncq").addEventListener("input", renderNC);
+$("#ncBack").onclick = () => $("#nchat").classList.remove("on");
+$("#ncList").onclick = e => {
+  const r = e.target.closest("[data-nc]"); if (!r) return;
+  let c = CONVS.find(x => x.type === "d" && x.pid === r.dataset.nc);
+  if (!c) { c = { id: Date.now(), type: "d", pid: r.dataset.nc, online: Math.random() > .5, un: 0, msgs: [] }; CONVS.unshift(c); }
+  panels(); openConv(c); setTimeout(() => $("#msgIn").focus(), 100);
+};
+// group: step 1 members (nothing pre-selected) → step 2 photo + name
+const MAXG = 200;
+const personRow = p => `<div class="prw" data-pk="${p.id}"><span class="cb ${p.on ? "on" : ""}">${TICK}</span>${av(p, 42, "pa")}<div class="tx"><b>${escH(p.n)}</b><small>${p.tel}</small></div></div>`;
+function renderPick() {
+  const q = $("#gq").value.trim(), n = PEOPLE.filter(p => p.on).length;
+  $("#g1Sub").textContent = `انتخاب اعضا · ${n} از ${MAXG}`;
+  $("#grp1").classList.toggle("has", n > 0);
+  $("#pills").innerHTML = PEOPLE.filter(p => p.on).map(p => `<span class="pill" data-un="${p.id}" title="حذف"><span class="pa">${av(p, 38)}<span class="x">${I("close20-white", 20)}</span></span>${escH(p.n)}</span>`).join("");
+  $("#pick").innerHTML = PEOPLE.filter(p => !q || p.n.includes(q)).map(personRow).join("") || '<p class="empty">مخاطبی پیدا نشد.</p>';
+}
+$("#pick").onclick = e => { const l = e.target.closest("[data-pk]"); if (!l) return; const p = P(l.dataset.pk); p.on = !p.on; renderPick(); };
+$("#pills").onclick = e => { const b = e.target.closest("[data-un]"); if (b) { P(b.dataset.un).on = false; renderPick(); } };
+$("#gq").addEventListener("input", renderPick);
+let gPh = null;
+function openGrp1() {
+  closeMenus(); setSel(false); panels();
+  PEOPLE.forEach(p => p.on = false); $("#gq").value = ""; renderPick();
+  gPh = null; $("#gCam").classList.remove("has"); const old = $("#gCam .gph"); if (old) old.remove();
+  $("#grp1").classList.add("on");
+}
+function grpNext() {
+  const sel2 = PEOPLE.filter(p => p.on); if (!sel2.length) return toast("حداقل یک عضو انتخاب کنید.");
+  $("#gCount").textContent = sel2.length + " عضو"; $("#gName").value = ""; $("#gName").classList.remove("err");
+  $("#pick2").innerHTML = sel2.map(personRow).join("");
+  $("#grp2").classList.add("on"); setTimeout(() => $("#gName").focus(), 200);
+}
+$("#fmGrp").onclick = openGrp1;
+$("#g1Back").onclick = () => $("#grp1").classList.remove("on");
+$("#g1Next").onclick = grpNext;
+$("#pick2").onclick = e => { const l = e.target.closest("[data-pk]"); if (!l) return; const p = P(l.dataset.pk); p.on = !p.on; $(".cb", l).classList.toggle("on", p.on); $("#gCount").textContent = PEOPLE.filter(x => x.on).length + " عضو"; };
+$("#g2Back").onclick = () => { $("#grp2").classList.remove("on"); renderPick(); };
+$("#gPhoto").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  gPh = URL.createObjectURL(f);
+  const cam = $("#gCam"); let im = $(".gph", cam);
+  if (!im) { im = document.createElement("img"); im.className = "gph"; im.alt = ""; cam.appendChild(im); }
+  im.src = gPh; cam.classList.add("has");
+});
+$("#gName").addEventListener("input", () => $("#gName").classList.remove("err"));
+$("#g2Done").onclick = () => {
+  const n = $("#gName").value.trim(); if (!n) { $("#gName").classList.add("err"); $("#gName").focus(); return toast("نام گروه را بنویسید."); }
+  const cnt = PEOPLE.filter(p => p.on).length; if (!cnt) return toast("حداقل یک عضو انتخاب کنید.");
+  const g = { id: Date.now(), type: "g", n, ph: gPh, members: cnt + 1, un: 0, msgs: [] };
+  CONVS.unshift(g); panels(); openConv(g); toast("گروه جدید ساخته شد");
+};
+ENTER.chat = () => { panels(); closeMenus(); if (selMode) setSel(false); renderConvs(); renderThread(); };
+
+/* ================= screen list (left panel / mobile sheet) ================= */
+const SCREENS = [
+  ["Sign in", [["Login", "login"], ["Verification code", "otp"], ["Sign up", "signup"]]],
+  ["Customer management", [["Customer list", "customers"], ["Customer details", "customer"], ["Wallet", "wallet"]]],
+  ["Messages", [["Chat", "chat"]]],
+];
+$("#screenNav").innerHTML = SCREENS.map(([g, items], gi) => `<h6>${g}</h6><nav>${items.map(([t, r], i) => `<button data-s="${gi}.${i}" data-r="${r}">${t}</button>`).join("")}</nav>`).join("");
+{ const c = $("#panel").cloneNode(true); c.removeAttribute("id"); c.querySelectorAll("[id]").forEach(e => e.removeAttribute("id")); $("#sheet .in").appendChild(c); } // copy for the mobile sheet, without duplicate ids
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-s]"); if (!b) return;
+  const [gi, i] = b.dataset.s.split(".").map(Number), [, r, fn] = SCREENS[gi][1][i];
+  if (r === "otp" && !phoneNo) phoneNo = "09123456789";
+  setMini(false); go(r); if (fn) fn();
+  $("#sheet").classList.remove("open");
+});
+go(location.hash.slice(1) || "login");
+$("#fab").onclick = () => $("#sheet").classList.add("open");
+$("#sheet").onclick = e => { if (e.target.id === "sheet") $("#sheet").classList.remove("open"); };
+
+</script>
+<script src="../screen-pager.js"></script>
+</body>
+</html>
