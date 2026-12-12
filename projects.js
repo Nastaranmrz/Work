@@ -15,19 +15,55 @@
 */
 window.PROJECTS = [
   {
+    id: "marketplace", featured: true, demo: "apps/marketplace/index.html", designBg: "#0d0d0d",
+    title: "Service Marketplace App", year: "2025", platform: "Mobile app", industry: "Services",
+    summary: "A mobile app where vendors offer services and users book them. Client work under NDA.",
+    tags: ["Mobile app", "Marketplace"],
+    role: "UI/UX Designer", tools: "Figma",
+    overview: [
+      "A mobile app where vendors offer their services and users find and book them quickly. Client work under NDA.",
+    ],
+    sections: [],
+  },
+  {
+    id: "admin-panel", featured: true, demo: "apps/admin-panel/index.html", designBg: "#0d0d0d",
+    title: "Vendor Admin Panel", year: "2025", platform: "Web app", industry: "Services",
+    summary: "A web panel for vendors to manage services and customers. Client work under NDA.",
+    tags: ["Admin panel", "UX"],
+    role: "UI/UX Designer", tools: "Figma",
+    overview: [
+      "A web admin panel where vendors manage their services and customers. Client work under NDA.",
+    ],
+    sections: [],
+  },
+  {
+    id: "education", featured: true, demo: "apps/education/index.html", designBg: "#0d0d0d",
+    title: "Educational App Redesign", year: "2025", platform: "Mobile app", industry: "Education",
+    summary: "Redesign of an event-registration app. Client work under NDA.",
+    tags: ["Redesign", "Mobile app"],
+    role: "UI/UX Designer", tools: "Figma",
+    overview: [
+      "Redesign of an event-registration app. Client work under NDA.",
+    ],
+    sections: [],
+  },
+  {
     id: "erp", featured: true,
     title: "ERP Design", year: "2026", platform: "Web platform", industry: "Gov-tech",
     summary: "Unifying municipal resources, finance and health services into one platform for city staff.",
     tags: ["Research", "Information architecture", "Design system"],
     role: "UI/UX Designer", tools: "Figma, ChatGPT",
     overview: [
-      "This case study outlines the development of several distinct applications for the Municipality.",
-      "One of these applications is an ERP (Enterprise Resource Planning) system designed to manage the municipality’s resources and internal processes. Administrator-defined access controls grant specific permissions to relevant personnel, ensuring efficient and organized task execution within each department.",
-      "Another application is Trade, which enables employees to invest in various funds through the platform, simplifying and increasing the transparency of their financial management.",
-      "Additionally, the Health application is currently in the design phase. This system will be used for managing employee medical records, aiming to centralize health information and streamline access to medical histories.",
-      "The overall project is still under active development and design, with further updates to be posted here as they become available.",
+      "A municipality runs HR, tasks, finance, forms and access in separate tools. **One ERP platform brings them together for city staff**, with admin-defined roles so each person sees only what they need. The project is still in active development.",
     ],
-    sections: [],
+    sections: [
+      { title: "My role", body: ["I am the UI/UX designer on this product:"], list: [
+        "**I research and design the modules**: HR, task boards, investment funds, a form builder, a process builder and access control.",
+        "**I designed the information architecture and a shared design system**, so every module feels like one product.",
+        "**I built a live, coded version of the design** with AI-assisted coding.",
+      ] },
+      { title: "Outcome", body: ["**One consistent platform instead of scattered tools**, plus a live build that shows the real flows."] },
+    ],
     // Screenshots taken from the live build (nastaranmrz.github.io/ERP)
     screens: [
       { bold: "HR", title: "Employee list & profile", desc: "Search and filter staff, then open a full profile right next to the list.", img: "images/screens/erp/list.jpg" },
@@ -40,45 +76,12 @@ window.PROJECTS = [
     live: "https://nastaranmrz.github.io/ERP",
   },
   {
-    id: "marketplace", featured: true, designBg: "#0d0d0d",
-    title: "Service Marketplace App", year: "2025", platform: "Mobile app", industry: "Services",
-    summary: "A mobile app where vendors offer services and users book them. Client work under NDA.",
-    tags: ["Mobile app", "Marketplace"],
-    role: "UI/UX Designer", tools: "Figma",
-    overview: [
-      "A mobile app where vendors offer their services and users find and book them quickly. Client work under NDA.",
-    ],
-    sections: [],
-  },
-  {
-    id: "admin-panel", featured: true, designBg: "#0d0d0d",
-    title: "Vendor Admin Panel", year: "2025", platform: "Web app", industry: "Services",
-    summary: "A web panel for vendors to manage services and customers. Client work under NDA.",
-    tags: ["Admin panel", "UX"],
-    role: "UI/UX Designer", tools: "Figma",
-    overview: [
-      "A web admin panel where vendors manage their services and customers. Client work under NDA.",
-    ],
-    sections: [],
-  },
-  {
-    id: "job-search", featured: true, designBg: "#0d0d0d",
+    id: "job-search", featured: true, demo: "apps/karyar/index.html", designBg: "#0d0d0d",
     title: "Karyar — AI Job Search", year: "2026", platform: "Web app", industry: "Careers",
     summary: "An AI assistant that finds, filters and applies to jobs for you.",
     tags: ["AI", "Product design"],
     role: "UI/UX Designer", tools: "Figma",
     overview: ["A product that uses AI to automate the repetitive parts of searching and applying for jobs."],
-    sections: [],
-  },
-  {
-    id: "education", featured: true, designBg: "#0d0d0d",
-    title: "Educational App Redesign", year: "2025", platform: "Mobile app", industry: "Education",
-    summary: "Redesign of an event-registration app. Client work under NDA.",
-    tags: ["Redesign", "Mobile app"],
-    role: "UI/UX Designer", tools: "Figma",
-    overview: [
-      "Redesign of an event-registration app. Client work under NDA.",
-    ],
     sections: [],
   },
   {
@@ -90,6 +93,43 @@ window.PROJECTS = [
     overview: ["A flexible dashboard layout designed to work across different products and types of data."],
     sections: [],
     figma: "https://www.figma.com/design/8Owjsvv36MDA18v1RaIPcM/Dashboard?node-id=341-18928&p=f&t=AEZxysKU3rfMQ4Ko-0",
+  },
+  {
+    id: "payment", designBg: "#0d0d0d",
+    title: "Dana Payment Page", year: "2025", platform: "Web", industry: "Fintech",
+    summary: "A clear, trustworthy checkout flow.",
+    tags: ["Checkout", "UI"],
+    role: "UI/UX Designer", tools: "Figma",
+    overview: ["A payment page designed to make checkout clear, quick and trustworthy."],
+    sections: [],
+  },
+  {
+    id: "subscription-dashboard", designBg: "#0d0d0d",
+    title: "Subscription Dashboard", year: "2025", platform: "Web app", industry: "SaaS",
+    summary: "Subscription status at a glance for students and business owners.",
+    tags: ["Dashboard", "UI"],
+    role: "UI/UX Designer", tools: "Figma",
+    overview: [
+      "This project involved designing a subscription sales dashboard for two user types — students and business owners. The interface was designed in a minimal, user-friendly style so users can scan the page at first glance and easily identify each section.",
+    ],
+    sections: [
+      { title: "Subscription status at a glance", list: [
+        "When a subscription is active, the page is highlighted in green, giving users an immediate visual confirmation.",
+        "When a subscription has expired, the page turns red to clearly alert the user.",
+        "Start and end dates are shown in calendar-style boxes, so the exact subscription period is easy to read.",
+      ] },
+    ],
+  },
+  {
+    id: "snapp", designBg: "#0d0d0d",
+    title: "Snapp Fare Transparency", year: "2025", platform: "Mobile app", industry: "Ride-hailing",
+    summary: "Redesigning how fares are explained to riders, to rebuild trust in the pricing.",
+    tags: ["UX research", "Mobile", "Redesign"],
+    role: "UI/UX Designer", tools: "Figma",
+    overview: [
+      "A redesign concept focused on how ride prices are shown and explained, so riders understand what they pay for and trust the fare.",
+    ],
+    sections: [],
   },
   {
     id: "linkedin", designBg: "#0d0d0d",
@@ -113,17 +153,6 @@ window.PROJECTS = [
     ],
     sections: [],
     figma: "https://www.figma.com/design/xbHEsfDJmEdWQTgazy6qXf/Doctor-App?node-id=0-1&p=f&t=rw96vTmYeuUl78RL-0",
-  },
-  {
-    id: "snapp", designBg: "#0d0d0d",
-    title: "Snapp Fare Transparency", year: "2025", platform: "Mobile app", industry: "Ride-hailing",
-    summary: "Redesigning how fares are explained to riders, to rebuild trust in the pricing.",
-    tags: ["UX research", "Mobile", "Redesign"],
-    role: "UI/UX Designer", tools: "Figma",
-    overview: [
-      "A redesign concept focused on how ride prices are shown and explained, so riders understand what they pay for and trust the fare.",
-    ],
-    sections: [],
   },
   {
     id: "urban-ai", designBg: "#0d0d0d",
@@ -179,32 +208,6 @@ window.PROJECTS = [
         body: [],
         closing: true },
       { title: "What’s next", body: ["This project is continuously evolving, with ongoing updates, refinements, and enhancements applied in iterative phases."] },
-    ],
-  },
-  {
-    id: "payment", designBg: "#0d0d0d",
-    title: "Dana Payment Page", year: "2025", platform: "Web", industry: "Fintech",
-    summary: "A clear, trustworthy checkout flow.",
-    tags: ["Checkout", "UI"],
-    role: "UI/UX Designer", tools: "Figma",
-    overview: ["A payment page designed to make checkout clear, quick and trustworthy."],
-    sections: [],
-  },
-  {
-    id: "subscription-dashboard", designBg: "#0d0d0d",
-    title: "Subscription Dashboard", year: "2025", platform: "Web app", industry: "SaaS",
-    summary: "Subscription status at a glance for students and business owners.",
-    tags: ["Dashboard", "UI"],
-    role: "UI/UX Designer", tools: "Figma",
-    overview: [
-      "This project involved designing a subscription sales dashboard for two user types — students and business owners. The interface was designed in a minimal, user-friendly style so users can scan the page at first glance and easily identify each section.",
-    ],
-    sections: [
-      { title: "Subscription status at a glance", list: [
-        "When a subscription is active, the page is highlighted in green, giving users an immediate visual confirmation.",
-        "When a subscription has expired, the page turns red to clearly alert the user.",
-        "Start and end dates are shown in calendar-style boxes, so the exact subscription period is easy to read.",
-      ] },
     ],
   },
   {

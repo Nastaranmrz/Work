@@ -12,6 +12,15 @@ window.STORIES["marketplace"] = {
         "A mobile app where vendors offer their services and users find and book them quickly.",
         "Client work under NDA: the brand name, logo and real data are hidden, and the description is kept short.",
       ] },
+    { title: "My role",
+      body: [
+        "I was the product designer on a small core team. The brief was only a raw idea, so:",
+      ],
+      list: [
+        "**I defined most of the requirements myself** and set a deadline for each stage.",
+        "**I designed the information architecture, user flows and wireframes**, with several alternatives in each review.",
+        "**I designed the visual identity and the full UI**, then handed it off to the developers.",
+      ] },
     { type: "media", title: "Profile, home & update", note: "Completing the user profile, the home screen with offers and services, and the in-app update prompt.", items: [
       { img: "images/cs/marketplace/profile.jpg", label: "Profile", span: "third", bg: "none" },
       { img: "images/cs/marketplace/home.jpg", label: "Home", span: "third", bg: "none" },
@@ -22,5 +31,9 @@ window.STORIES["marketplace"] = {
       { img: "images/cs/marketplace/cards.jpg", label: "Membership Cards", span: "third", bg: "none" },
       { img: "images/cs/marketplace/store.jpg", label: "Store Front", span: "third", bg: "none" },
     ] },
+    { title: "Outcome",
+      body: [
+        "**A complete, dev-ready MVP design for both sides of the product**: the customer app and the vendor panel.",
+      ] },
   ],
 };

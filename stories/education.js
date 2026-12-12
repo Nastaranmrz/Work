@@ -13,7 +13,20 @@ window.STORIES["education"] = {
         "A redesign of an event-registration app: a clearer sign-up and onboarding flow.",
         "Client work under NDA: the brand name, logo and real data are hidden, and the description is kept short.",
       ] },
+    { title: "My role",
+      body: [
+
+      ],
+      list: [
+        "**I reviewed the old screens** and listed what made signing up hard.",
+        "**I simplified the sign-up and onboarding flow** with a minimal, user-centred approach.",
+        "**I designed the new UI**, shown below next to the old version.",
+      ] },
     { type: "custom", title: "Before → After", note: "The original screens next to the redesign. Click a screen to view it full size.", render: "education-before-after" },
+    { title: "Outcome",
+      body: [
+        "**A clearer, friendlier sign-up flow that is easier to follow.**",
+      ] },
   ],
 };
 
